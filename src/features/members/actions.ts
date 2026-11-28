@@ -17,7 +17,16 @@ export async function saveProfile(_state: FormState, form: FormData): Promise<Fo
     public_profile: form.get('public_profile') === 'on',
     updates: form.get('updates') === 'on',
     interests: form.getAll('interests'),
+    activities:
+      form.has('other_activity') || form.has('activities') ? form.getAll('activities') : undefined,
   });
+  if (
+    !parsed.success &&
+    parsed.error.issues.some(({ path }) => path[0] === 'activities' || path[0] === 'other_activity')
+  )
+    return {
+      message: 'Revisá las actividades elegidas. Otra actividad admite hasta 120 caracteres.',
+    };
   if (!parsed.success)
     return {
       message:

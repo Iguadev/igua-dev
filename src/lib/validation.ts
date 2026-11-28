@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isCountryCode } from '@/lib/countries';
+import { memberActivities, otherActivityMaxLength } from '@/features/members/activities';
 const optionalUrl = z
   .union([
     z.literal(''),
@@ -21,6 +22,11 @@ export const profileSchema = z.object({
   public_profile: z.boolean(),
   updates: z.boolean(),
   interests: z.array(z.string().uuid()).max(15),
+  activities: z
+    .array(z.enum(memberActivities.map(({ value }) => value)))
+    .max(memberActivities.length)
+    .optional(),
+  other_activity: z.string().trim().max(otherActivityMaxLength).optional(),
 });
 export const projectSchema = z.object({
   title: z.string().trim().min(3).max(100),

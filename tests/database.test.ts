@@ -271,6 +271,45 @@ describe.sequential('onboarding, public access and staff boundaries', () => {
         .rows,
     ).toHaveLength(0);
   });
+  it('saves optional activities privately and lets members clear them', async () => {
+    const read = 'select activities, other_activity from member_preferences where member_id=$1';
+    const save = 'select save_profile($1::jsonb,$2::uuid[])';
+    const profile = { display_name: 'Test', city: 'Puerto Iguazú', experience: 'junior' };
+    const empty = { activities: [], other_activity: '' };
+    expect((await asUser(B, read, [B])).rows).toEqual([empty]);
+
+    await asUser(B, save, [
+      JSON.stringify({
+        ...profile,
+        activities: ['teaching', 'mentoring', 'teaching'],
+        other_activity: '  Technical writing  ',
+        public_profile: true,
+      }),
+      [],
+    ]);
+    const saved = { activities: ['mentoring', 'teaching'], other_activity: 'Technical writing' };
+    expect((await asUser(B, read, [B])).rows).toEqual([saved]);
+    expect((await asUser(A, 'select id from profiles where id=$1', [B])).rows).toEqual([{ id: B }]);
+    expect((await asUser(A, read, [B])).rows).toEqual([]);
+    expect((await asUser(D, read, [B])).rows).toEqual([saved]);
+    await expect(
+      sql.transaction(async (tx) => {
+        await tx.exec('set local role anon');
+        await tx.query(read, [B]);
+      }),
+    ).rejects.toThrow('permission denied');
+
+    await expect(
+      asUser(B, save, [JSON.stringify({ ...profile, activities: ['unknown'] }), []]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      asUser(B, save, [JSON.stringify({ ...profile, other_activity: 'x'.repeat(121) }), []]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await asUser(B, save, [JSON.stringify(profile), []]);
+    expect((await asUser(B, read, [B])).rows).toEqual([saved]);
+    await asUser(B, save, [JSON.stringify({ ...profile, ...empty }), []]);
+    expect((await asUser(B, read, [B])).rows).toEqual([empty]);
+  });
   it('requires onboarding before registration even on direct RPC calls', async () => {
     await sql.query('update profiles set onboarded=false where id=$1', [C]);
     await expect(asUser(C, 'select register_event($1)', [E])).rejects.toThrow(

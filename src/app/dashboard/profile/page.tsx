@@ -10,6 +10,7 @@ import { ProfilePhoto } from '@/components/profile-photo';
 import Link from '@/components/localized-link';
 import { ownMemberTicket } from '@/features/members/directory';
 import { saveProfile } from '@/features/members/actions';
+import { memberActivities, otherActivityMaxLength } from '@/features/members/activities';
 import { countryOptions, savedCountryCode } from '@/lib/countries';
 export default async function Profile({
   searchParams,
@@ -27,7 +28,7 @@ export default async function Profile({
     member.client.from('member_interests').select('interest_id').eq('member_id', member.user.id),
     member.client
       .from('member_preferences')
-      .select('updates,country')
+      .select('updates,country,activities,other_activity')
       .eq('member_id', member.user.id)
       .single(),
     p?.onboarded && p.avatar_path
@@ -103,6 +104,31 @@ export default async function Profile({
             { value: 'senior', label: t('Avanzada') },
           ]}
         />
+        <fieldset aria-describedby="profile-activities-help">
+          <legend>{t('¿Qué hacés? (opcional)')}</legend>
+          <small id="profile-activities-help">
+            {t(
+              'Podés elegir varias opciones. Solo vos y quienes administran la comunidad pueden ver tus respuestas.',
+            )}
+          </small>
+          {memberActivities.map(({ value, label }) => (
+            <label className="check-label" key={value}>
+              <input
+                type="checkbox"
+                name="activities"
+                value={value}
+                defaultChecked={preferences.data.activities.includes(value)}
+              />
+              {t(label)}
+            </label>
+          ))}
+          <Field
+            name="other_activity"
+            label={t('Otra actividad (opcional)')}
+            defaultValue={preferences.data.other_activity}
+            maxLength={otherActivityMaxLength}
+          />
+        </fieldset>
         <details className="profile-details" open={p?.onboarded || undefined}>
           <summary>
             {t('Detalles del perfil y preferencias (opcional)')}

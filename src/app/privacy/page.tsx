@@ -31,6 +31,11 @@ export default async function Privacy() {
             'El nombre, la ciudad, la experiencia, los intereses, la bio y los enlaces que cargues nos ayudan a organizar la comunidad. El perfil es privado por defecto. Si elegís hacerlo público, se mostrarán tu nombre, ciudad, bio y enlace a GitHub en el directorio. Podés cambiar esa decisión desde tu perfil.',
           )}
         </p>
+        <p>
+          {t(
+            'Si elegís contar qué actividades hacés, usamos esos datos para conocer los perfiles de la comunidad. Solo vos y quienes administran la comunidad pueden verlos.',
+          )}
+        </p>
         <h2>{t('Eventos y proyectos.')}</h2>
         <p>
           {t(
