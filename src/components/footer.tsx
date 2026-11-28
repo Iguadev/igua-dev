@@ -1,8 +1,9 @@
 import { getI18n } from '@/lib/i18n/server';
 import Link from '@/components/localized-link';
+import { socialLinks } from '@/lib/social-links';
 import { Wordmark, Symbol } from './brand';
 export async function Footer() {
-  const { t, language } = await getI18n();
+  const { t } = await getI18n();
   return (
     <footer className="site-footer">
       <div className="container">
@@ -24,6 +25,11 @@ export async function Footer() {
             <Link href="/reglamento">{t('Reglamento')}</Link>
             <Link href="/partners">{t('Colaborá con la comunidad')}</Link>
             <Link href="/privacy">{t('Privacidad')}</Link>
+            {socialLinks.map(({ name, url }) => (
+              <a key={name} href={url}>
+                {name}
+              </a>
+            ))}
           </nav>
           <Symbol className="footer-symbol" />
         </div>

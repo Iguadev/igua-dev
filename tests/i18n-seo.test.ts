@@ -97,7 +97,11 @@ describe('language routing and discoverability', () => {
     expect(org).not.toHaveProperty('telephone');
     expect(org).not.toHaveProperty('email');
     expect(org).not.toHaveProperty('numberOfEmployees');
-    expect(org).not.toHaveProperty('sameAs');
+    expect(org).toHaveProperty('sameAs', [
+      'https://x.com/IguazuDevAr',
+      'https://www.linkedin.com/company/145520348/',
+      'https://www.instagram.com/iguazudev?avpt=M3YzaGNhOHd6b3l6',
+    ]);
     expect(schema['@graph'][0]).toMatchObject({
       knowsAbout: expect.arrayContaining(['software engineering']),
     });

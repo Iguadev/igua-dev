@@ -146,6 +146,18 @@ export const resources: readonly Resource[] = [
       'historial',
     ],
   },
+  {
+    id: 'ai-engineering-from-scratch',
+    title: 'AI Engineering from Scratch',
+    provider: 'Rohit Ghumare',
+    description:
+      'Curso gratuito para implementar algoritmos de IA desde sus fundamentos matemáticos y aprender cómo funcionan los modelos de lenguaje y los agentes.',
+    url: 'https://aiengineeringfromscratch.com/',
+    category: 'ai',
+    format: 'Tutoriales y talleres',
+    language: 'Inglés',
+    tags: ['inteligencia artificial', 'machine learning', 'llm', 'agentes', 'python'],
+  },
 ];
 
 const normalize = (text: string) =>

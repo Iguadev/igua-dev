@@ -11,6 +11,7 @@ import {
   type Language,
 } from './i18n/routing';
 import { productionSiteUrl, siteUrl } from './env';
+import { socialLinks } from './social-links';
 const publicOrigin = productionSiteUrl;
 const dictionaries: Record<Language, Record<string, string>> = {
   es: {},
@@ -133,6 +134,7 @@ export function siteEntities(path: string, language: Language, title: string) {
     '@id': `${origin}#organization`,
     name: 'IGUA.DEV',
     url: origin,
+    sameAs: socialLinks.map(({ url }) => url),
     description: pick(language, {
       es: 'Comunidad independiente y abierta de tecnología con base en Puerto Iguazú, Misiones, Argentina.',
       pt: 'Comunidade independente e aberta de tecnologia com base em Puerto Iguazú, Misiones, Argentina.',
