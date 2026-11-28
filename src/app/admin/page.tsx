@@ -1,6 +1,7 @@
 import { getI18n } from '@/lib/i18n/server';
 import { requireStaff } from '@/features/auth/guards';
 import { PageIntro } from '@/components/sections';
+import { languagePath } from '@/lib/i18n/routing';
 export default async function Admin() {
   const { t, language } = await getI18n();
   const member = await requireStaff();
@@ -28,7 +29,7 @@ export default async function Admin() {
       if (label === t('Inscripciones')) q = q.neq('status', 'cancelled');
       const { count, error } = await q;
       if (error) throw new Error('Could not load admin metrics');
-      return { label, count };
+      return { label, count, pendingProjects: table === 'projects' && value === 'pending' };
     }),
   );
   return (
@@ -44,7 +45,15 @@ export default async function Admin() {
         {metrics.map((m) => (
           <div className="metric" key={m.label}>
             <strong>{m.count ?? 0}</strong>
-            <span>{m.label}</span>
+            <span>
+              {m.pendingProjects ? (
+                <a className="text-link" href={languagePath(language, '/admin/projects')}>
+                  {m.label}
+                </a>
+              ) : (
+                m.label
+              )}
+            </span>
           </div>
         ))}
       </div>

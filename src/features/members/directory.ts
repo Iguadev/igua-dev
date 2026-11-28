@@ -31,6 +31,7 @@ function directoryQuery(client: NonNullable<Awaited<ReturnType<typeof db>>>) {
     .eq('onboarded', true)
     .eq('owned.visibility', 'public')
     .eq('owned.status', 'published')
+    .eq('collaborations.state', 'accepted')
     .eq('collaborations.project.visibility', 'public')
     .eq('collaborations.project.status', 'published')
     .order('created_at', { referencedTable: 'owned', ascending: false })

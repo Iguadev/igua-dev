@@ -61,13 +61,6 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
       p_member: id.data,
       p_role: role.data,
     }));
-  } else if (action === 'moderate') {
-    const status = z.enum(['published', 'rejected']).safeParse(form.get('status'));
-    if (!id.success || !status.success) return { message: 'Datos inválidos.' };
-    ({ error } = await member.client.rpc('moderate_project', {
-      p_id: id.data,
-      p_status: status.data,
-    }));
   } else if (action === 'attendance') {
     if (!id.success) return { message: 'Inscripción inválida.' };
     ({ error } = await member.client.rpc('mark_attendance', {

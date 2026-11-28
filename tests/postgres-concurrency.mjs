@@ -76,6 +76,32 @@ try {
   console.log(
     'PASS: 24 concurrent sessions, 5 seats, 19 waitlisted, idempotent retries and cancellation race preserve capacity.',
   );
+  const reviewers = clients.slice(0, 2);
+  const reviewerIds = await Promise.all(
+    reviewers.map(async (client) => (await client.query('select auth.uid() as id')).rows[0].id),
+  );
+  await admin.query("insert into member_roles(member_id,role) select unnest($1::uuid[]), 'admin'", [
+    reviewerIds,
+  ]);
+  const { rows: duplicateSubmissions } = await admin.query(
+    `insert into projects(owner_id,slug,title,description,visibility,github_url)
+     values ($1,'concurrent-project-1','First test project','Fictional project for concurrent moderation','public','https://github.com/test/review'),
+            ($2,'concurrent-project-2','Second test project','Fictional project for concurrent moderation','public','https://github.com/Test/Review.git')
+     returning id, updated_at::text as revision`,
+    reviewerIds,
+  );
+  const reviews = await Promise.allSettled(
+    reviewers.map((client, index) => {
+      const { id, revision } = duplicateSubmissions[index];
+      return client.query("select moderate_project($1,'published',$2,null)", [id, revision]);
+    }),
+  );
+  assert.equal(reviews.filter((review) => review.status === 'fulfilled').length, 1);
+  assert.equal(
+    reviews.find((review) => review.status === 'rejected')?.reason.message,
+    'REPOSITORY_PUBLISHED',
+  );
+  console.log('PASS: concurrent reviews publish only one project for the same GitHub repository.');
   const sharedKey = 'a'.repeat(64);
   const additionalKey = 'b'.repeat(64);
   const logins = await Promise.all(
