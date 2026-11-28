@@ -1,7 +1,7 @@
 'use server';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
-import { requireMember } from '@/features/auth/guards';
+import { requireMember, requireStaff } from '@/features/auth/guards';
 import { projectSchema } from '@/lib/validation';
 import { slugify } from '@/lib/utils';
 import { rateLimit } from '@/lib/rate-limit';
@@ -44,5 +44,80 @@ export async function saveProject(_state: FormState, form: FormData): Promise<Fo
     ok: true,
     message:
       'Guardamos el proyecto para revisión. Si elegiste visibilidad pública, se mostrará cuando sea aprobado.',
+  };
+}
+
+export async function reviewProject(_state: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireStaff(true);
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      status: z.enum(['published', 'rejected']),
+      revision: z.iso.datetime({ offset: true }),
+      reason: z.string().trim().max(1000),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { message: 'Datos inválidos.' };
+  const { id, status, revision, reason } = parsed.data;
+  if (status === 'rejected' && !reason) return { message: 'Escribí el motivo del rechazo.' };
+  const { error } = await admin.client.rpc('moderate_project', {
+    p_id: id,
+    p_status: status,
+    p_revision: revision,
+    p_reason: reason,
+  });
+  if (error?.message === 'RATE_LIMITED') return { message: 'Intentá de nuevo en unos minutos.' };
+  if (error?.message === 'STALE_REVIEW')
+    return { message: 'El proyecto cambió. Actualizá la página antes de decidir.' };
+  if (error?.message === 'REPOSITORY_PUBLISHED')
+    return { message: 'Ya hay un proyecto público aprobado para este repositorio de GitHub.' };
+  if (error) return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+  revalidatePath('/', 'layout');
+  return { ok: true, message: 'Cambio guardado.' };
+}
+
+export async function changeProjectTeam(_state: FormState, form: FormData): Promise<FormState> {
+  const member = await requireMember();
+  const parsed = z
+    .object({
+      project: z.uuid(),
+      operation: z.enum(['invite', 'remove', 'accept', 'decline', 'leave']),
+      member: z.preprocess(
+        (value) => (typeof value === 'string' ? value.trim() : value),
+        z.uuid().optional(),
+      ),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { message: 'Revisá el código de integrante.' };
+  const { project, operation } = parsed.data;
+  let target = member.user.id;
+  if (operation === 'invite' || operation === 'remove') {
+    const { data, error } = await member.client
+      .from('projects')
+      .select('owner_id')
+      .eq('id', project)
+      .maybeSingle();
+    if (error || !data || (data.owner_id !== member.user.id && !member.roles.includes('admin')))
+      return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+    if (!parsed.data.member || parsed.data.member.toLowerCase() === data.owner_id)
+      return { message: 'Revisá el código de integrante.' };
+    target = parsed.data.member;
+  }
+  const { error } = await member.client.rpc('manage_project_team', {
+    p_project: project,
+    p_member: target,
+    p_operation: operation,
+  });
+  if (error?.message === 'MEMBER_UNAVAILABLE')
+    return { message: 'No encontramos un perfil completo con ese código.' };
+  if (error?.message === 'INVITATION_UNAVAILABLE')
+    return { message: 'Esta invitación ya no está disponible.' };
+  if (error?.message === 'RATE_LIMITED') return { message: 'Intentá de nuevo en unos minutos.' };
+  if (error) return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+  revalidatePath('/dashboard/projects');
+  revalidatePath('/admin/projects');
+  return {
+    ok: true,
+    message: operation === 'invite' ? 'Invitación guardada.' : 'Cambio guardado.',
   };
 }

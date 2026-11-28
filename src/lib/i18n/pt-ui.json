@@ -214,5 +214,12 @@
   "No pudimos cargar este espacio.": "Não conseguimos carregar este espaço.",
   "Revisá tu conexión e intentá de nuevo en un momento.": "Verifique sua conexão e tente de novo daqui a pouco.",
   "Volver a intentar": "Tentar de novo",
-  "Cambiar idioma": "Mudar idioma"
+  "Cambiar idioma": "Mudar idioma",
+  "Escribí el motivo del rechazo.": "Informe o motivo da rejeição.",
+  "El proyecto cambió. Actualizá la página antes de decidir.": "O projeto mudou. Atualize a página antes de decidir.",
+  "Ya hay un proyecto público aprobado para este repositorio de GitHub.": "Já existe um projeto público aprovado para este repositório do GitHub.",
+  "Revisá el código de integrante.": "Confira o código de integrante.",
+  "No encontramos un perfil completo con ese código.": "Não encontramos um perfil completo com esse código.",
+  "Esta invitación ya no está disponible.": "Este convite já não está disponível.",
+  "Invitación guardada.": "Convite salvo."
 }

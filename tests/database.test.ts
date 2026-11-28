@@ -196,17 +196,19 @@ describe.sequential('PostgreSQL permissions and transactional registration', () 
     await expect(
       asUser(B, 'select save_project($1,$2::jsonb,$3::text[])', [id, JSON.stringify(data), []]),
     ).rejects.toThrow('NOT_OWNER');
-    await expect(asUser(A, "select moderate_project($1,'published')", [id])).rejects.toThrow(
-      'FORBIDDEN',
-    );
+    await expect(
+      asUser(A, "select moderate_project($1,'published',now(),null)", [id]),
+    ).rejects.toThrow('FORBIDDEN');
     const hidden = await asUser(B, 'select * from projects where id=$1', [id]);
     expect(hidden.rows).toHaveLength(0);
   });
   it('publishes only after admin approval, and edits reset moderation', async () => {
     await sql.query("insert into member_roles(member_id,role) values($1,'admin')", [D]);
-    const r = await sql.query<{ id: string }>('select id from projects limit 1');
-    const id = r.rows[0].id;
-    await asUser(D, "select moderate_project($1,'published')", [id]);
+    const r = await sql.query<{ id: string; revision: string }>(
+      "select id, updated_at::text as revision from projects where slug='test-project'",
+    );
+    const { id, revision } = r.rows[0];
+    await asUser(D, "select moderate_project($1,'published',$2,null)", [id, revision]);
     expect((await asUser(B, 'select * from projects where id=$1', [id])).rows).toHaveLength(1);
     await asUser(A, 'select save_project($1,$2::jsonb,$3::text[])', [
       id,
@@ -218,6 +220,122 @@ describe.sequential('PostgreSQL permissions and transactional registration', () 
       [],
     ]);
     expect((await asUser(B, 'select * from projects where id=$1', [id])).rows).toHaveLength(0);
+  });
+  it('rejects stale reviews and requires feedback before rejecting the current submission', async () => {
+    const {
+      rows: [p],
+    } = await sql.query<{ id: string; revision: string }>(
+      "select id, updated_at::text as revision from projects where slug='test-project'",
+    );
+    const data = {
+      title: 'TEST ONLY revised project',
+      description: 'This newer submission should require another review.',
+      visibility: 'public',
+    };
+    await asUser(A, 'select save_project($1,$2,$3)', [p.id, JSON.stringify(data), []]);
+    const {
+      rows: [{ revision }],
+    } = await sql.query<{ revision: string }>(
+      'select updated_at::text as revision from projects where id=$1',
+      [p.id],
+    );
+    await expect(
+      asUser(D, "select moderate_project($1,'published',$2,null)", [p.id, p.revision]),
+    ).rejects.toThrow('STALE_REVIEW');
+    await expect(
+      asUser(D, "select moderate_project($1,'rejected',$2,' ')", [p.id, revision]),
+    ).rejects.toThrow('REASON_REQUIRED');
+    await asUser(D, "select moderate_project($1,'rejected',$2,'Add setup instructions')", [
+      p.id,
+      revision,
+    ]);
+    expect(
+      (await asUser(A, 'select status, rejection_reason from projects where id=$1', [p.id])).rows,
+    ).toEqual([{ status: 'rejected', rejection_reason: 'Add setup instructions' }]);
+    expect((await asUser(B, 'select id from projects where id=$1', [p.id])).rows).toEqual([]);
+    await asUser(A, 'select save_project($1,$2,$3)', [p.id, JSON.stringify(data), []]);
+    expect(
+      (await asUser(A, 'select status, rejection_reason from projects where id=$1', [p.id])).rows,
+    ).toEqual([{ status: 'pending', rejection_reason: null }]);
+  });
+  it('only approves one public project per GitHub repository', async () => {
+    const { rows } = await sql.query<{ id: string; revision: string }>(
+      `insert into projects (owner_id, slug, title, description, visibility, github_url)
+       values ($1, 'duplicate-test-1', 'First test project', 'Fictional repository for integration tests', 'public', 'https://github.com/igua-test/demo.git'),
+              ($2, 'duplicate-test-2', 'Second test project', 'Fictional repository for integration tests', 'public', 'https://www.github.com/IGUA-Test/Demo/tree/main'),
+              ($2, 'duplicate-test-3', 'Private test project', 'Fictional repository for integration tests', 'private', 'https://github.com/igua-test/demo')
+       returning id, updated_at::text as revision`,
+      [A, B],
+    );
+    await asUser(D, "select moderate_project($1,'published',$2,null)", [
+      rows[0].id,
+      rows[0].revision,
+    ]);
+    await expect(
+      asUser(D, "select moderate_project($1,'published',$2,null)", [rows[1].id, rows[1].revision]),
+    ).rejects.toThrow('REPOSITORY_PUBLISHED');
+    await asUser(D, "select moderate_project($1,'published',$2,null)", [
+      rows[2].id,
+      rows[2].revision,
+    ]);
+    expect(
+      (
+        await asUser(C, 'select id from projects where id=any($1::uuid[])', [
+          rows.map((row) => row.id),
+        ])
+      ).rows,
+    ).toEqual([{ id: rows[0].id }]);
+  });
+  it('keeps invitations and private project access scoped to the team', async () => {
+    const {
+      rows: [{ id }],
+    } = await sql.query<{ id: string }>("select id from projects where slug='duplicate-test-3'");
+    const mutate = (actor: string, target: string, operation: string) =>
+      asUser(actor, 'select manage_project_team($1,$2,$3)', [id, target, operation]);
+    await expect(mutate(A, C, 'invite')).rejects.toThrow('TEAM_FORBIDDEN');
+    await expect(mutate(C, C, 'accept')).rejects.toThrow('INVITATION_UNAVAILABLE');
+    await mutate(D, C, 'invite');
+    await mutate(B, C, 'invite');
+    expect((await asUser(C, 'select * from project_invitations()')).rows).toEqual([
+      { project_id: id, title: 'Private test project' },
+    ]);
+    expect((await asUser(A, 'select * from project_invitations()')).rows).toEqual([]);
+    expect((await asUser(C, 'select * from project_team($1)', [id])).rows).toEqual([]);
+    expect((await asUser(C, 'select id from projects where id=$1', [id])).rows).toEqual([]);
+    await expect(mutate(A, C, 'accept')).rejects.toThrow('TEAM_FORBIDDEN');
+    await mutate(C, C, 'decline');
+    expect((await asUser(C, 'select * from project_invitations()')).rows).toEqual([]);
+    await mutate(B, C, 'invite');
+    await mutate(C, C, 'accept');
+    await mutate(C, C, 'accept');
+    expect((await asUser(C, 'select * from project_invitations()')).rows).toEqual([]);
+    expect(
+      (await asUser(C, 'select state from project_team($1) order by state', [id])).rows,
+    ).toEqual([{ state: 'accepted' }, { state: 'owner' }]);
+    expect((await asUser(C, 'select id from projects where id=$1', [id])).rows).toEqual([{ id }]);
+    await expect(asUser(C, "select save_project($1,'{}','{}')", [id])).rejects.toThrow('NOT_OWNER');
+    await mutate(C, C, 'leave');
+    expect((await asUser(C, 'select id from projects where id=$1', [id])).rows).toEqual([]);
+    await mutate(B, C, 'invite');
+    await mutate(C, C, 'accept');
+    await mutate(B, C, 'remove');
+    expect((await asUser(C, 'select id from projects where id=$1', [id])).rows).toEqual([]);
+  });
+  it('lists accepted collaborations for public profiles on public projects', async () => {
+    const {
+      rows: [{ id }],
+    } = await sql.query<{ id: string }>("select id from projects where slug='duplicate-test-1'");
+    const publicCollaborations = () =>
+      sql.transaction(async (tx) => {
+        await tx.exec('set local role anon');
+        return tx.query('select member_id from project_members where project_id=$1', [id]);
+      });
+    await asUser(A, "select manage_project_team($1,$2,'invite')", [id, C]);
+    expect((await publicCollaborations()).rows).toEqual([]);
+    await asUser(C, "select manage_project_team($1,$2,'accept')", [id, C]);
+    expect((await publicCollaborations()).rows).toEqual([]);
+    await sql.query('update profiles set public_profile=true where id=$1', [C]);
+    expect((await publicCollaborations()).rows).toEqual([{ member_id: C }]);
   });
   it('stores private inquiries without public insertion access', async () => {
     await expect(asUser(A, "select submit_inquiry('{}'::jsonb)")).rejects.toThrow();

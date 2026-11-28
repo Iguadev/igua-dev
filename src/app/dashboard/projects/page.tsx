@@ -4,6 +4,8 @@ import { requireMember } from '@/features/auth/guards';
 import { PageIntro } from '@/components/sections';
 import { ActionForm, Field, TextArea } from '@/components/action-form';
 import { saveProject } from '@/features/projects/actions';
+import { projectStatusLabels, projectVisibilityLabels } from '@/features/projects/labels';
+import { ProjectTeam, TeamAction } from '@/features/projects/team';
 async function ProjectForm({
   project,
 }: {
@@ -11,13 +13,13 @@ async function ProjectForm({
     id: string;
     title: string;
     description: string;
-    github_url: string;
-    demo_url: string;
+    github_url: string | null;
+    demo_url: string | null;
     visibility: string;
     project_technologies: { name: string }[];
   };
 }) {
-  const { t, language } = await getI18n();
+  const { t } = await getI18n();
   return (
     <ActionForm
       action={saveProject}
@@ -61,28 +63,70 @@ async function ProjectForm({
       <div>
         <label htmlFor="visibility">{t('Visibilidad')}</label>
         <select name="visibility" id="visibility" defaultValue={project?.visibility || 'private'}>
-          <option value="private">{t('Privado, solo mi cuenta y moderación')}</option>
+          <option value="private">{t('Privado, para el equipo y moderación')}</option>
           <option value="public">{t('Público después de la aprobación')}</option>
         </select>
       </div>
     </ActionForm>
   );
 }
+
+type ProjectSummary = {
+  id: string;
+  owner_id: string;
+  slug: string;
+  title: string;
+  status: keyof typeof projectStatusLabels;
+  visibility: keyof typeof projectVisibilityLabels;
+  rejection_reason: string | null;
+};
+
 export default async function MyProjects({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; equipo?: string }>;
 }) {
-  const { t, language } = await getI18n();
-  const member = await requireMember();
-  const query = await searchParams;
-  const { data, error } = await member.client
-    .from('projects')
-    .select('*,project_technologies(name)')
-    .eq('owner_id', member.user.id)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error('Could not load projects');
-  const editing = data.find((p) => p.id === query.edit);
+  const [{ t, language }, member, query] = await Promise.all([
+    getI18n(),
+    requireMember(),
+    searchParams,
+  ]);
+  const [owned, memberships, inbox] = await Promise.all([
+    member.client
+      .from('projects')
+      .select('id, owner_id, slug, title, status, visibility, rejection_reason')
+      .eq('owner_id', member.user.id)
+      .order('created_at', { ascending: false })
+      .overrideTypes<ProjectSummary[], { merge: false }>(),
+    member.client
+      .from('project_members')
+      .select('projects!inner(id, owner_id, slug, title, status, visibility, rejection_reason)')
+      .eq('member_id', member.user.id)
+      .eq('state', 'accepted')
+      .neq('projects.owner_id', member.user.id)
+      .overrideTypes<{ projects: ProjectSummary }[], { merge: false }>(),
+    member.client.rpc('project_invitations'),
+  ]);
+  if (owned.error || memberships.error || inbox.error) throw new Error('Could not load projects');
+  const shared = memberships.data.map((membership) => membership.projects);
+  const projects = [...owned.data, ...shared];
+  const invitations: { project_id: string; title: string }[] = inbox.data;
+  const team = projects.find((project) => project.id === query.equipo);
+  const editing = team ? undefined : owned.data.find((project) => project.id === query.edit);
+  const activeProject = editing ?? team;
+  const details = activeProject
+    ? await member.client
+        .from('projects')
+        .select(
+          'id, title, description, github_url, demo_url, visibility, project_technologies(name)',
+        )
+        .eq('id', activeProject.id)
+        .maybeSingle()
+    : null;
+  if (details?.error) throw new Error('Could not load project');
+  const project = details?.data ?? undefined;
+  const dashboard = languagePath(language, '/dashboard/projects');
+
   return (
     <>
       <PageIntro label={t('Construí en voz alta')} title={t('Mis proyectos.')}>
@@ -97,8 +141,47 @@ export default async function MyProjects({
           <a href={languagePath(language, '/dashboard/profile')}>{t('Completá tu perfil')}</a>
           {' ' + t('antes de enviar un proyecto.')}
         </div>
-      ) : null}
-      {data.length > 0 && (
+      ) : (
+        <section className="info-panel form">
+          <div>
+            <label htmlFor="my-member-code">{t('Tu código de integrante')}</label>
+            <input
+              id="my-member-code"
+              value={member.user.id}
+              readOnly
+              aria-describedby="member-code-help"
+            />
+            <small id="member-code-help">
+              {t(
+                'Compartí este código con el responsable para sumarte a un proyecto que ya existe.',
+              )}
+            </small>
+          </div>
+        </section>
+      )}
+      {invitations.length > 0 && (
+        <section className="stack">
+          <h2 className="section-title">{t('Invitaciones a proyectos')}</h2>
+          {invitations.map((invitation) => (
+            <article className="info-panel stack" key={invitation.project_id}>
+              <h3>{invitation.title}</h3>
+              <div className="tags">
+                <TeamAction
+                  project={invitation.project_id}
+                  operation="accept"
+                  submit={t('Aceptar invitación')}
+                />
+                <TeamAction
+                  project={invitation.project_id}
+                  operation="decline"
+                  submit={t('Rechazar invitación')}
+                />
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+      {projects.length > 0 && (
         <div className="data-table-wrap">
           <table className="data-table">
             <thead>
@@ -109,16 +192,28 @@ export default async function MyProjects({
               </tr>
             </thead>
             <tbody>
-              {data.map((p) => (
+              {projects.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.title}</td>
                   <td>
-                    {p.status} / {p.visibility}
+                    <strong>{p.title}</strong>
+                    <div>{p.owner_id === member.user.id ? t('Responsable') : t('Integrante')}</div>
                   </td>
                   <td>
-                    <a href={languagePath(language, `/dashboard/projects?edit=${p.id}`)}>
-                      {t('Editar')}
-                    </a>
+                    {t(projectStatusLabels[p.status])} / {t(projectVisibilityLabels[p.visibility])}
+                    {p.rejection_reason && <p>{p.rejection_reason}</p>}
+                  </td>
+                  <td>
+                    <div className="tags">
+                      {p.owner_id === member.user.id && (
+                        <a href={`${dashboard}?edit=${p.id}#proyecto`}>{t('Editar')}</a>
+                      )}
+                      <a href={`${dashboard}?equipo=${p.id}#proyecto`}>{t('Ver equipo')}</a>
+                      {p.status === 'published' && p.visibility === 'public' && (
+                        <a href={languagePath(language, `/projects/${p.slug}`)}>
+                          {t('Ver proyecto')}
+                        </a>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -126,10 +221,38 @@ export default async function MyProjects({
           </table>
         </div>
       )}
-      <h2 className="section-title">
-        {editing ? t('Editar proyecto') : t('Compartí tu primer commit.')}
-      </h2>
-      <ProjectForm key={editing?.id || 'new'} project={editing} />
+      {team && project && (
+        <div id="proyecto" className="stack">
+          <h2 className="section-title">{team.title}</h2>
+          <p style={{ whiteSpace: 'pre-line' }}>{project.description}</p>
+          <div className="tags">
+            {project.github_url && (
+              <a href={project.github_url} target="_blank" rel="noopener noreferrer">
+                {t('Repositorio ↗')}
+              </a>
+            )}
+            {project.demo_url && (
+              <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
+                {t('Demo ↗')}
+              </a>
+            )}
+          </div>
+          <ProjectTeam project={team.id} owner={team.owner_id} />
+        </div>
+      )}
+      {member.profile?.onboarded && (
+        <section id={team ? undefined : 'proyecto'}>
+          <h2 className="section-title">
+            {editing ? t('Editar proyecto') : t('Compartí un proyecto')}
+          </h2>
+          {editing && (
+            <p>
+              <a href={`${dashboard}#proyecto`}>{t('Compartí un proyecto')}</a>
+            </p>
+          )}
+          <ProjectForm key={editing?.id || 'new'} project={editing ? project : undefined} />
+        </section>
+      )}
     </>
   );
 }
