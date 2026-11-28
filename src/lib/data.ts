@@ -19,7 +19,10 @@ export const resourceCatalog = cache(async function resourceCatalog(): Promise<
   // Preserve the public catalog until the migration reaches this environment.
   if (error?.code === 'PGRST205' || error?.code === '42P01') return resources;
   if (error) throw new Error('Could not load resources');
-  return data ?? [];
+  const databaseResources = data ?? [];
+  const databaseIds = new Set(databaseResources.map(({ id }) => id));
+  // New bundled entries remain visible while their data migrations roll out.
+  return [...databaseResources, ...resources.filter(({ id }) => !databaseIds.has(id))];
 });
 
 export type Event = {
