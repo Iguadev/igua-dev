@@ -218,8 +218,13 @@
   "Escribí el motivo del rechazo.": "Informe o motivo da rejeição.",
   "El proyecto cambió. Actualizá la página antes de decidir.": "O projeto mudou. Atualize a página antes de decidir.",
   "Ya hay un proyecto público aprobado para este repositorio de GitHub.": "Já existe um projeto público aprovado para este repositório do GitHub.",
-  "Revisá el código de integrante.": "Confira o código de integrante.",
-  "No encontramos un perfil completo con ese código.": "Não encontramos um perfil completo com esse código.",
   "Esta invitación ya no está disponible.": "Este convite já não está disponível.",
-  "Invitación guardada.": "Convite salvo."
+  "Invitación guardada.": "Convite salvo.",
+  "No hay integrantes disponibles para invitar.": "Não há integrantes disponíveis para convidar.",
+  "Integrante a invitar": "Integrante a convidar",
+  "Elegí un integrante": "Escolha um integrante",
+  "Buscá por nombre": "Busque pelo nome",
+  "No hay integrantes que coincidan con tu búsqueda.": "Nenhum integrante corresponde à sua busca.",
+  "Elegí un integrante válido.": "Escolha um integrante válido.",
+  "Ese integrante ya no está disponible para invitar.": "Esse integrante já não está disponível para receber convites."
 }

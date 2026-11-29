@@ -141,24 +141,7 @@ export default async function MyProjects({
           <a href={languagePath(language, '/dashboard/profile')}>{t('Completá tu perfil')}</a>
           {' ' + t('antes de enviar un proyecto.')}
         </div>
-      ) : (
-        <section className="info-panel form">
-          <div>
-            <label htmlFor="my-member-code">{t('Tu código de integrante')}</label>
-            <input
-              id="my-member-code"
-              value={member.user.id}
-              readOnly
-              aria-describedby="member-code-help"
-            />
-            <small id="member-code-help">
-              {t(
-                'Compartí este código con el responsable para sumarte a un proyecto que ya existe.',
-              )}
-            </small>
-          </div>
-        </section>
-      )}
+      ) : null}
       {invitations.length > 0 && (
         <section className="stack">
           <h2 className="section-title">{t('Invitaciones a proyectos')}</h2>

@@ -82,13 +82,10 @@ export async function changeProjectTeam(_state: FormState, form: FormData): Prom
     .object({
       project: z.uuid(),
       operation: z.enum(['invite', 'remove', 'accept', 'decline', 'leave']),
-      member: z.preprocess(
-        (value) => (typeof value === 'string' ? value.trim() : value),
-        z.uuid().optional(),
-      ),
+      member: z.uuid().optional(),
     })
     .safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { message: 'Revisá el código de integrante.' };
+  if (!parsed.success) return { message: 'Elegí un integrante válido.' };
   const { project, operation } = parsed.data;
   let target = member.user.id;
   if (operation === 'invite' || operation === 'remove') {
@@ -100,8 +97,18 @@ export async function changeProjectTeam(_state: FormState, form: FormData): Prom
     if (error || !data || (data.owner_id !== member.user.id && !member.roles.includes('admin')))
       return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
     if (!parsed.data.member || parsed.data.member.toLowerCase() === data.owner_id)
-      return { message: 'Revisá el código de integrante.' };
+      return { message: 'Elegí un integrante válido.' };
     target = parsed.data.member;
+  }
+  if (operation === 'invite') {
+    let candidate = member.client
+      .from('profiles')
+      .select('id')
+      .eq('id', target)
+      .eq('onboarded', true);
+    if (!member.roles.includes('admin')) candidate = candidate.eq('public_profile', true);
+    const { data, error } = await candidate.maybeSingle();
+    if (error || !data) return { message: 'Ese integrante ya no está disponible para invitar.' };
   }
   const { error } = await member.client.rpc('manage_project_team', {
     p_project: project,
@@ -109,7 +116,7 @@ export async function changeProjectTeam(_state: FormState, form: FormData): Prom
     p_operation: operation,
   });
   if (error?.message === 'MEMBER_UNAVAILABLE')
-    return { message: 'No encontramos un perfil completo con ese código.' };
+    return { message: 'Ese integrante ya no está disponible para invitar.' };
   if (error?.message === 'INVITATION_UNAVAILABLE')
     return { message: 'Esta invitación ya no está disponible.' };
   if (error?.message === 'RATE_LIMITED') return { message: 'Intentá de nuevo en unos minutos.' };

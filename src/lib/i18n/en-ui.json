@@ -218,8 +218,13 @@
   "Escribí el motivo del rechazo.": "Enter the reason for rejection.",
   "El proyecto cambió. Actualizá la página antes de decidir.": "The project changed. Refresh the page before making a decision.",
   "Ya hay un proyecto público aprobado para este repositorio de GitHub.": "An approved public project already uses this GitHub repository.",
-  "Revisá el código de integrante.": "Check the member code.",
-  "No encontramos un perfil completo con ese código.": "We couldn’t find a completed profile for that code.",
   "Esta invitación ya no está disponible.": "This invitation is no longer available.",
-  "Invitación guardada.": "Invitation saved."
+  "Invitación guardada.": "Invitation saved.",
+  "No hay integrantes disponibles para invitar.": "There are no members available to invite.",
+  "Integrante a invitar": "Member to invite",
+  "Elegí un integrante": "Choose a member",
+  "Buscá por nombre": "Search by name",
+  "No hay integrantes que coincidan con tu búsqueda.": "No members match your search.",
+  "Elegí un integrante válido.": "Choose a valid member.",
+  "Ese integrante ya no está disponible para invitar.": "That member is no longer available to invite."
 }
