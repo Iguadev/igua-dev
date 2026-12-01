@@ -3,6 +3,7 @@ import { memberDestination } from '@/features/auth/destination';
 import { identity } from '@/features/auth/guards';
 import { getI18n } from '@/lib/i18n/server';
 import { AuthPanel } from './auth-panel';
+import { LoginIllustration } from './login-illustration';
 import { MarkerWord } from './marker-word';
 import styles from './auth-screen.module.css';
 
@@ -23,6 +24,9 @@ export async function AuthScreen({ title, next }: AuthScreenProps) {
         </h1>
         <AuthPanel next={next} />
       </section>
+      <div className={styles.welcome} aria-hidden="true">
+        <LoginIllustration />
+      </div>
     </div>
   );
 }

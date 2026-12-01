@@ -35,3 +35,46 @@
   font-size: 0.94em;
   letter-spacing: -0.02em;
 }
+
+.welcome {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .layout {
+    grid-template-areas: 'welcome access';
+    grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+  }
+
+  .access {
+    justify-self: start;
+  }
+
+  .welcome {
+    display: grid;
+    grid-area: welcome;
+    justify-self: center;
+    width: 100%;
+    min-width: 0;
+    max-width: max(0px, calc((100dvh - 10.5rem) * 600 / 530));
+    aspect-ratio: 600 / 530;
+    place-items: end center;
+    background: radial-gradient(
+      ellipse 48% 46% at 50% 54%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent
+    );
+  }
+
+  .welcome > * {
+    display: block;
+    width: 100%;
+  }
+
+  .welcome img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
