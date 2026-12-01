@@ -1,7 +1,14 @@
 'use client';
 
 import { useI18n } from '@/components/i18n/provider';
-import { useActionState } from 'react';
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type SubmitEvent,
+} from 'react';
 import { Button } from './ui/button';
 import { motion, useReducedMotion } from 'motion/react';
 export type FormState = { ok?: boolean; message?: string };
@@ -13,6 +20,10 @@ export function ActionForm({
   disabled = false,
   className = '',
   danger = false,
+  preserveDraftOnError = false,
+  showSubmit = true,
+  onInvalidCapture,
+  validateSubmit,
 }: {
   action: FormAction;
   children?: React.ReactNode;
@@ -20,33 +31,68 @@ export function ActionForm({
   disabled?: boolean;
   className?: string;
   danger?: boolean;
+  preserveDraftOnError?: boolean;
+  showSubmit?: boolean;
+  onInvalidCapture?: ComponentProps<'form'>['onInvalidCapture'];
+  validateSubmit?: (form: HTMLFormElement) => boolean;
 }) {
   const { t } = useI18n();
   const [state, formAction, pending] = useActionState(action, {});
   const reduced = useReducedMotion();
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!preserveDraftOnError) return;
+    if (state.ok) {
+      formRef.current?.reset();
+    } else if (state.message) {
+      errorRef.current?.focus();
+    }
+  }, [preserveDraftOnError, state]);
+
+  function submitDraft(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || disabled || validateSubmit?.(event.currentTarget) === false) return;
+    const data = new FormData(event.currentTarget, event.nativeEvent.submitter);
+    // A native action submission resets uncontrolled fields even if the action reports a validation error.
+    startTransition(() => formAction(data));
+  }
+
+  const focusError = preserveDraftOnError && !state.ok;
   return (
-    <form action={formAction} className={`form ${className}`}>
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={preserveDraftOnError ? submitDraft : undefined}
+      onInvalidCapture={onInvalidCapture}
+      className={`form ${className}`}
+    >
       {children}
       {state.message && (
         <motion.div
-          initial={{ opacity: reduced ? 1 : 0 }}
+          ref={focusError ? errorRef : undefined}
+          initial={{ opacity: reduced || focusError ? 1 : 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.15 }}
-          role={state.ok ? 'status' : 'alert'}
-          aria-live="polite"
+          role={state.ok ? 'status' : focusError ? undefined : 'alert'}
+          aria-live={focusError ? undefined : 'polite'}
+          tabIndex={focusError ? -1 : undefined}
           className={`form-message ${state.ok ? '' : 'error'}`}
         >
           {t(state.message)}
         </motion.div>
       )}
-      <Button
-        type="submit"
-        variant={danger ? 'destructive' : 'default'}
-        disabled={disabled}
-        pending={pending}
-      >
-        {pending ? t('Un momento…') : t(submit)}
-      </Button>
+      {showSubmit && (
+        <Button
+          type="submit"
+          variant={danger ? 'destructive' : 'default'}
+          disabled={disabled}
+          pending={pending}
+        >
+          {pending ? t('Un momento…') : t(submit)}
+        </Button>
+      )}
     </form>
   );
 }
