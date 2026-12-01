@@ -40,6 +40,48 @@
   display: none;
 }
 
+@media (prefers-reduced-motion: no-preference) and (update: fast) {
+  .title,
+  .welcome,
+  .access :global([data-slot='auth-panel']) > * {
+    opacity: 1;
+    translate: none;
+    transition:
+      opacity var(--motion-standard) var(--ease-out),
+      translate var(--motion-standard) var(--ease-out);
+  }
+
+  .welcome,
+  .access :global([data-slot='auth-panel']) > * {
+    transition-delay: 40ms;
+  }
+
+  .access :global([data-slot='auth-panel']) > :last-child {
+    transition-delay: 80ms;
+  }
+
+  .access :global([data-slot='auth-panel']) > :focus-within {
+    transition: none;
+  }
+
+  @starting-style {
+    .title {
+      opacity: 0.2;
+      translate: 0 8px;
+    }
+
+    .welcome {
+      opacity: 0;
+      translate: 0 12px;
+    }
+
+    .access :global([data-slot='auth-panel']) > :not(:focus-within) {
+      opacity: 0.55;
+      translate: 0 6px;
+    }
+  }
+}
+
 @media (min-width: 56rem) {
   .layout {
     grid-template-areas: 'welcome access';
