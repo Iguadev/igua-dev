@@ -14,6 +14,7 @@ import { FeedbackState } from '@/components/ui/feedback-state';
 import { SearchableChoiceField, SelectField, type Choice } from '@/components/ui/choice-field';
 import { CheckboxField, InputField, TextareaField } from '@/components/ui/field';
 import { notify } from '@/components/ui/toast';
+import { Tooltip } from '@/components/ui/tooltip';
 import {
   Dialog,
   DialogClose,
@@ -53,15 +54,13 @@ export function ButtonsExample() {
         <Button type="button" variant="destructive" onClick={() => setSelected('Destructivo')}>
           Destructivo
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Editar"
+        <Tooltip
+          label="Editar"
+          render={<Button type="button" variant="outline" size="icon" />}
           onClick={() => setSelected('Editar')}
         >
           <Pencil aria-hidden="true" size={17} />
-        </Button>
+        </Tooltip>
         <Button type="button" size="sm" disabled>
           Deshabilitado
         </Button>
@@ -364,7 +363,10 @@ export function OverlaysExample() {
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button type="button" variant="outline" size="icon" aria-label="Más opciones" />
+                <Tooltip
+                  label="Más opciones"
+                  render={<Button type="button" variant="outline" size="icon" />}
+                />
               }
             >
               <Ellipsis size={21} aria-hidden="true" />

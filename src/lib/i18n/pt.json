@@ -1,4 +1,5 @@
 {
+  "Guardando…": "Salvando…",
   "Foto de perfil": "Foto de perfil",
   "Vista previa de la imagen": "Prévia da foto",
   "Elegí otra imagen": "Escolha outra imagem",
@@ -515,6 +516,7 @@
   "Mi perfil": "Meu perfil",
   "Mis eventos": "Meus eventos",
   "Mis proyectos": "Meus projetos",
+  "En progreso": "Em andamento",
   "Cerrar sesión": "Sair",
   "Guardar evento": "Salvar evento",
   "Crear borrador": "Criar rascunho",

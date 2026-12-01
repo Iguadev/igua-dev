@@ -4,8 +4,11 @@ import { useContext, useRef, type ComponentProps } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from './button';
 import { DialogPortalContainer } from './portal-context';
+import { Tooltip } from './tooltip';
 
 type StyledProps<Props> = Omit<Props, 'className'> & { className?: string };
 type Placement = Pick<
@@ -150,6 +153,16 @@ export function PopoverDescription({
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
+
+export function DialogIconClose({ label }: { label: string }) {
+  return (
+    <DialogClose asChild>
+      <Tooltip label={label} render={<Button type="button" variant="outline" size="icon" />}>
+        <X size={18} aria-hidden="true" />
+      </Tooltip>
+    </DialogClose>
+  );
+}
 
 export function DialogContent({
   className,

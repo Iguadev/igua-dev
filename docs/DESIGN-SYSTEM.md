@@ -54,6 +54,7 @@ Pasá el error al campo correspondiente. `InputField`, `TextareaField`, `Checkbo
 | Ejecutar acciones secundarias                               | `DropdownMenu` y `DropdownMenuItem`                         |
 | Abrir acciones que quedaron fuera de una barra              | `DropdownMenu` con un botón de icono llamado «Más opciones» |
 | Mostrar una ayuda o un ajuste contextual                    | `Popover`                                                   |
+| Identificar una acción que solo muestra un icono            | `Tooltip`                                                   |
 | Confirmar una acción o mantener el foco dentro de una tarea | `Dialog`                                                    |
 | Mostrar información adicional en la misma página            | `Disclosure`                                                |
 
@@ -80,6 +81,8 @@ import {
 ```
 
 Dejá que las etiquetas de las acciones se plieguen en varias líneas. Si el menú es más alto que el espacio disponible, el desplazamiento ocurre dentro del panel. Usá `align="end"` para un control pegado al borde derecho. Conservá el disparador montado mientras el panel esté abierto para que Escape pueda devolverle el foco. En un diálogo, incluí título y descripción, y cerrá con `DialogClose asChild` alrededor de un botón con nombre.
+
+Para una acción de icono, pasá un verbo breve a `Tooltip` en `label` y el control en `render`. El texto aparece al pasar el mouse o al enfocar el control con el teclado. Para información necesaria en cualquier dispositivo, usá una etiqueta visible o un texto de ayuda junto al control.
 
 ## Estados, datos y logros
 
