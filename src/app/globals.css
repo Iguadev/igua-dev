@@ -48,6 +48,40 @@ body:has(> #main > [data-slot='auth-screen']) > #main {
 body:has(> #main > [data-slot='auth-screen']) > .site-footer {
   display: none;
 }
+body:has(> #main > :is([data-slot='campus-shell'], [data-slot='campus-setup']))
+  > :is(.site-header, .site-footer) {
+  display: none;
+}
+body:has(> #main > [data-slot='campus-shell']) > .skip-link {
+  display: none;
+}
+body:has(> #main > :is([data-slot='campus-shell'], [data-slot='campus-setup'])) {
+  --background: #101210;
+  --ink: #101210;
+  --card: #171a17;
+  --surface: #1d211d;
+  --muted: #252a25;
+  --border: #343b34;
+  --muted-foreground: #aab3a8;
+  --input: #69776b;
+  --accent: #26382a;
+  --accent-foreground: #def1e1;
+  --primary-foreground: var(--ink);
+  --secondary: var(--surface);
+  --popover: var(--surface);
+  --control-surface: var(--background);
+  --control-menu-surface: var(--card);
+  --control-hover: color-mix(in srgb, var(--foreground) 8%, var(--control-menu-surface));
+  --control-focus: var(--muted-foreground);
+}
+html:has(> body > #main > :is([data-slot='campus-shell'], [data-slot='campus-setup'])) {
+  scroll-padding-top: 1rem;
+}
+@media (max-width: 55.999rem) {
+  html:has(> body > #main > [data-slot='campus-shell']) {
+    scroll-padding-top: 5rem;
+  }
+}
 a {
   text-decoration: none;
   color: inherit;

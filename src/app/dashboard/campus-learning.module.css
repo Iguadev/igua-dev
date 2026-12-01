@@ -1,0 +1,135 @@
+.sections {
+  display: grid;
+  max-width: 54rem;
+  gap: 1.75rem;
+}
+
+.section {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.section h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.courseListCard {
+  padding-block: 0;
+}
+
+.courseList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.courseList li + li {
+  border-block-start: 1px solid var(--border);
+}
+
+.courseLink {
+  display: grid;
+  min-height: var(--control-height);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem var(--panel-padding);
+  border-radius: var(--control-radius);
+}
+
+.courseLink:focus-visible {
+  outline-offset: -3px;
+}
+
+.courseLink:hover {
+  background: var(--control-hover);
+}
+
+.courseLink > svg {
+  color: var(--muted-foreground);
+}
+
+.courseInfo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.courseInfo h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.balanceCard {
+  gap: 0;
+  padding-block: 0;
+}
+
+.balances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.balances > div {
+  display: grid;
+  align-content: space-between;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 1rem clamp(0.875rem, 1.6vw, var(--panel-padding));
+}
+
+.balances > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+
+.balances dt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.balances dt svg {
+  margin-block-start: 0.0625rem;
+}
+
+.balances dd {
+  margin: 0;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 1.375rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.coinIcon {
+  color: var(--ochre);
+}
+
+.exchange {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.exchangeRate {
+  color: var(--foreground);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.exchangeRate span,
+.exchangeRate strong {
+  white-space: nowrap;
+}
+
+.exchangeRate strong {
+  font-family: var(--font-geist-mono), monospace;
+  font-weight: 600;
+}
