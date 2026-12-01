@@ -1,0 +1,120 @@
+.section,
+.group {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.section h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.groups {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.group h3 {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.listCard {
+  padding-block: 0;
+  container-type: inline-size;
+}
+
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1rem clamp(0.875rem, 3vw, var(--panel-padding));
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--border);
+}
+
+.icon {
+  display: grid;
+  width: 2.375rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: var(--compact-radius);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.details {
+  display: grid;
+  min-width: 0;
+  gap: 0.375rem;
+}
+
+.title {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem 0.875rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.venue {
+  display: inline-grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.25rem;
+}
+
+.venue svg {
+  margin-block-start: 0.125rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block-start: 0.125rem;
+}
+
+.row .action {
+  grid-column: 2;
+  min-width: 0;
+  max-width: 100%;
+  justify-self: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 33rem) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .row .action {
+    grid-column: auto;
+  }
+}
