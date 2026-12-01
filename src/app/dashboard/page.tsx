@@ -22,6 +22,14 @@ import { CampusCourseList } from './campus-course-list';
 import { initialCourseEnrollments, recentCampusCourses } from './campus-courses';
 import styles from './campus-overview.module.css';
 
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mi espacio')} | IGUA.DEV` },
+    description: t('Consultá tus cursos, encuentros y proyectos desde tu espacio en IGUA.DEV.'),
+  };
+}
+
 export default async function Dashboard() {
   const { t, language } = await getI18n();
   const member = await requireMember();

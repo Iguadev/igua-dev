@@ -19,6 +19,14 @@ import { ProfileEditor } from '../settings/profile-editor';
 import { ProfileVisibility } from './profile-visibility';
 import styles from './profile.module.css';
 
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mi perfil')} | IGUA.DEV` },
+    description: t('Consultá tu perfil de IGUA.DEV y administrá tu foto y visibilidad.'),
+  };
+}
+
 export default async function Profile({
   searchParams,
 }: {

@@ -9,6 +9,14 @@ import { initialCourseEnrollments, sortCampusCourses } from '../campus-courses';
 import styles from '../campus-learning.module.css';
 import { CampusViews } from '../campus-views';
 
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mis cursos')} | IGUA.DEV` },
+    description: t('Consultá tus cursos y explorá el catálogo del campus de IGUA.DEV.'),
+  };
+}
+
 const coursesHref = '/dashboard/courses';
 const marketplaceHref = `${coursesHref}?tab=marketplace`;
 

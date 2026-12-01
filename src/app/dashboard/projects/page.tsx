@@ -19,6 +19,14 @@ import { MemberCode } from './member-code';
 import { ProjectVisibilityField } from './project-visibility-field';
 import styles from './projects.module.css';
 
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mis proyectos')} | IGUA.DEV` },
+    description: t('Administrá tus proyectos y colaboraciones en IGUA.DEV.'),
+  };
+}
+
 async function ProjectForm({
   project,
 }: {

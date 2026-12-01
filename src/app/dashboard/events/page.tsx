@@ -13,6 +13,14 @@ import { CampusBanner } from '../campus-banner';
 import { CampusViews } from '../campus-views';
 import styles from './events.module.css';
 
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mis eventos')} | IGUA.DEV` },
+    description: t('Revisá tus inscripciones y la agenda de encuentros de IGUA.DEV.'),
+  };
+}
+
 const eventsHref = '/dashboard/events';
 const agendaHref = `${eventsHref}?tab=agenda`;
 

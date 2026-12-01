@@ -1,6 +1,6 @@
+import type { Metadata } from 'next';
 import { getI18n } from '@/lib/i18n/server';
 import { initialCampusNotifications } from '@/lib/campus-notifications';
-import { localizeMetadata } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 import { requireMember } from '@/features/auth/guards';
 import { CampusNavigation } from '@/components/campus-navigation';
@@ -10,10 +10,15 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { memberDestination } from '@/features/auth/destination';
 import { initialCourseEnrollments } from './campus-courses';
-const pageMetadata = { title: 'Mi espacio', robots: { index: false, follow: false } };
-export async function generateMetadata() {
-  const { language } = await getI18n();
-  return localizeMetadata(pageMetadata, language);
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mi espacio')} | IGUA.DEV` },
+    robots: { index: false, follow: false },
+    alternates: null,
+    openGraph: null,
+    twitter: null,
+  };
 }
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const [member, { language, t }] = await Promise.all([requireMember(), getI18n()]);
