@@ -1,0 +1,43 @@
+.label {
+  position: relative;
+  min-width: 0;
+}
+
+.liquid {
+  position: absolute;
+  inset: 0;
+  display: none;
+  color: var(--primary);
+  pointer-events: none;
+  user-select: none;
+}
+
+@supports (mask-size: 200% 200%) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .liquid {
+      display: block;
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 24C16 7 34 7 50 24S84 41 100 24 134 7 150 24 184 41 200 24V100H0Z'/%3E%3C/svg%3E");
+      mask-repeat: no-repeat;
+      mask-size: 200% 200%;
+      animation: liquid-fill 2.4s linear infinite;
+    }
+  }
+}
+
+@keyframes liquid-fill {
+  0% {
+    mask-position: 0% -105%;
+  }
+
+  48% {
+    mask-position: 70% 87%;
+  }
+
+  67% {
+    mask-position: 90% 87%;
+  }
+
+  100% {
+    mask-position: 100% -105%;
+  }
+}
