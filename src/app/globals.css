@@ -1224,22 +1224,6 @@ a:hover {
   letter-spacing: -0.7px;
   margin-bottom: 24px;
 }
-.loading-state {
-  padding: 110px 0;
-  min-height: 60vh;
-  color: var(--muted-foreground);
-}
-.loading-bar {
-  width: 50%;
-  height: 20px;
-  background: var(--surface);
-  border-radius: 3px;
-  margin: 20px 0;
-}
-.loading-bar:first-child {
-  width: 30%;
-  height: 45px;
-}
 html.menu-open {
   overflow: hidden;
 }
@@ -2579,6 +2563,12 @@ html.menu-open {
   margin-bottom: 8px;
   font-size: 15px;
 }
+.card-skeleton {
+  pointer-events: none;
+}
+.card-skeleton .event-art {
+  background: var(--surface);
+}
 .origin-section {
   padding: 120px 0;
   background: var(--earth);
@@ -2897,6 +2887,9 @@ html.menu-open {
   .event-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .event-grid.collection-skeleton > :nth-child(n + 3) {
+    display: none;
+  }
   .origin-grid {
     gap: 48px;
   }
@@ -2937,6 +2930,9 @@ html.menu-open {
   }
   .project-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .project-grid.collection-skeleton > :nth-child(n + 3) {
+    display: none;
   }
   .closing-inner {
     flex-direction: column;
@@ -2981,6 +2977,9 @@ html.menu-open {
   .project-grid,
   .program-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .collection-skeleton > :nth-child(n + 2) {
+    display: none;
   }
   .empty-state {
     grid-template-columns: minmax(0, 1fr);
@@ -3175,9 +3174,9 @@ html.menu-open {
       animation-timeline: view();
       animation-range: entry 0% entry 90%;
     }
-    .event-card,
-    .project-card,
-    .program-card {
+    .event-card:not(.card-skeleton),
+    .project-card:not(.card-skeleton),
+    .program-card:not(.card-skeleton) {
       animation: card-rise var(--ease-out) both;
       animation-timeline: view();
       animation-range: entry 0% entry 85%;
