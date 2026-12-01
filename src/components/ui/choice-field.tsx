@@ -7,7 +7,7 @@ import { useContext, useId } from 'react';
 import { FieldMessages, fieldDescriptionIds, type FieldCopy } from './field';
 import { DialogPortalContainer } from './portal-context';
 
-export type Choice = { value: string; label: string };
+export type Choice = { value: string; label: string; disabled?: boolean };
 type ChoiceFieldProps = {
   name: string;
   options: Choice[];
@@ -64,7 +64,12 @@ export function SelectField({
             <Select.Popup className="choice-popup">
               <Select.List className="choice-list">
                 {options.map((option) => (
-                  <Select.Item key={option.value} value={option.value} className="choice-option">
+                  <Select.Item
+                    key={option.value}
+                    value={option.value}
+                    disabled={option.disabled}
+                    className="choice-option"
+                  >
                     <Select.ItemText>{option.label}</Select.ItemText>
                     <Select.ItemIndicator className="choice-check">
                       <Check size={16} aria-hidden="true" />
@@ -86,6 +91,7 @@ type SearchableChoiceProps = Omit<ChoiceFieldProps, 'defaultValue' | 'onValueCha
   placeholder: string;
   searchLabel: string;
   emptyMessage: string;
+  disabledOptionLabel?: string;
   disabled?: boolean;
   onValueChange: (value: Choice | null) => void;
   onOpenChange?: (open: boolean) => void;
@@ -100,6 +106,7 @@ export function SearchableChoiceField({
   placeholder,
   searchLabel,
   emptyMessage,
+  disabledOptionLabel,
   disabled,
   required = true,
   help,
@@ -157,8 +164,16 @@ export function SearchableChoiceField({
               <Combobox.Empty className="choice-empty">{emptyMessage}</Combobox.Empty>
               <Combobox.List className="choice-list">
                 {(option: Choice) => (
-                  <Combobox.Item key={option.value} value={option} className="choice-option">
+                  <Combobox.Item
+                    key={option.value}
+                    value={option}
+                    disabled={option.disabled}
+                    className="choice-option"
+                  >
                     <span>{option.label}</span>
+                    {option.disabled && disabledOptionLabel && (
+                      <span className="choice-option-status">{disabledOptionLabel}</span>
+                    )}
                     <Combobox.ItemIndicator className="choice-check">
                       <Check size={16} aria-hidden="true" />
                     </Combobox.ItemIndicator>

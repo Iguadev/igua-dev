@@ -1013,6 +1013,17 @@ a:hover {
 .choice-option[data-highlighted] {
   background: var(--control-hover);
 }
+.choice-option[data-disabled] {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+.choice-option-status {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: end;
+}
 .choice-check {
   flex: none;
   color: var(--primary);

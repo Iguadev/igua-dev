@@ -29,12 +29,15 @@ export function ProfileLocationFields({
         options={countries}
         value={country}
         onValueChange={(next) => {
+          if (next?.disabled) return;
           if (next?.value !== country?.value) setCity(null);
           setCountry(next);
         }}
         placeholder={t('Elegí un país')}
         searchLabel={t('Buscá un país')}
         emptyMessage={t('No encontramos países.')}
+        disabledOptionLabel={t('Próximamente')}
+        help={t('Podés elegir los países hispanohablantes de América y Brasil.')}
       />
       <CityField key={country?.value} country={country?.value} city={city} onChange={setCity} />
     </div>
