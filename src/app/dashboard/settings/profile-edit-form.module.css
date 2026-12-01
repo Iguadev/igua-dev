@@ -1,0 +1,70 @@
+.form:global(.form) {
+  display: block;
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+}
+
+.bar {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+  padding: 0.75rem;
+  margin-block-start: 1.25rem;
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  box-shadow: var(--overlay-shadow);
+}
+
+.copy,
+.actions {
+  min-width: 0;
+}
+
+.copy {
+  flex: 1 1 10rem;
+}
+
+.copy > p:first-child {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.actions :global(.button) {
+  max-width: 100%;
+  min-height: var(--control-height);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.actions :global(.button)[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.error {
+  margin-block-start: 0.25rem;
+  color: var(--destructive);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

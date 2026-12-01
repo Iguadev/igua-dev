@@ -1,199 +1,162 @@
-import { getI18n } from '@/lib/i18n/server';
-import { ChevronDown, LockKeyhole } from 'lucide-react';
-import { requireMember } from '@/features/auth/guards';
-import { signOut } from '@/features/auth/actions';
-import { ActionForm, Field, TextArea } from '@/components/action-form';
-import { SelectField } from '@/components/ui/choice-field';
-import { MemberTicket } from '@/components/member-ticket';
-import { ProfileLocationFields } from '@/components/profile-location-fields';
-import { ProfilePhoto } from '@/components/profile-photo';
+import Image from 'next/image';
+import {
+  ArrowUpRight,
+  BriefcaseBusiness,
+  GitBranch,
+  Globe,
+  MapPin,
+  Pencil,
+  UserRound,
+} from 'lucide-react';
 import Link from '@/components/localized-link';
+import { ProfilePhoto } from '@/components/profile-photo';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { requireMember } from '@/features/auth/guards';
 import { ownMemberTicket } from '@/features/members/directory';
-import { saveProfile } from '@/features/members/actions';
-import { memberActivities, otherActivityMaxLength } from '@/features/members/activities';
-import { countryOptions, savedCountryCode } from '@/lib/countries';
+import { getI18n } from '@/lib/i18n/server';
+import { ProfileEditor } from '../settings/profile-editor';
+import { ProfileVisibility } from './profile-visibility';
+import styles from './profile.module.css';
+
 export default async function Profile({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string | string[] }>;
 }) {
-  const [{ t, language }, member, { next }] = await Promise.all([
-    getI18n(),
-    requireMember(),
-    searchParams,
-  ]);
-  const p = member.profile;
-  const [interests, selected, preferences, { data: avatar }, ticket] = await Promise.all([
-    member.client.from('interests').select('id,name').order('name'),
-    member.client.from('member_interests').select('interest_id').eq('member_id', member.user.id),
-    member.client
-      .from('member_preferences')
-      .select('updates,country,activities,other_activity')
-      .eq('member_id', member.user.id)
-      .single(),
-    p?.onboarded && p.avatar_path
-      ? member.client.storage.from('avatars').createSignedUrl(p.avatar_path, 3600)
+  const [member, { t }] = await Promise.all([requireMember(), getI18n()]);
+  const profile = member.profile;
+
+  if (!profile?.onboarded) {
+    const { next } = await searchParams;
+    return <ProfileEditor member={member} next={typeof next === 'string' ? next : undefined} />;
+  }
+
+  const [{ data: avatar }, ticket] = await Promise.all([
+    profile.avatar_path
+      ? member.client.storage.from('avatars').createSignedUrl(profile.avatar_path, 3600)
       : { data: null },
-    p?.onboarded ? ownMemberTicket(member.user.id) : null,
+    ownMemberTicket(member.user.id).catch(() => null),
   ]);
-  if (interests.error || selected.error || preferences.error)
-    throw new Error('Could not load profile');
-  const ids = selected.data.map((i) => i.interest_id);
+  const displayName: unknown = profile.display_name;
+  const name = typeof displayName === 'string' ? displayName.trim() : '';
+  const initials = name
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
+    .toLocaleUpperCase();
+  const bio = profile.bio?.trim();
+  const projects = ticket?.projects ?? [];
+  const links = [
+    { label: 'GitHub', href: profile.github_url, Icon: GitBranch },
+    { label: 'LinkedIn', href: profile.linkedin_url, Icon: BriefcaseBusiness },
+    { label: t('Sitio web'), href: profile.website, Icon: Globe },
+  ].flatMap(({ href, ...link }) =>
+    typeof href === 'string' && /^https?:\/\//i.test(href) ? [{ ...link, href }] : [],
+  );
+
   return (
-    <section className="member-profile" aria-labelledby="member-profile-title">
-      <div className="profile-heading">
-        <div>
-          <h1 id="member-profile-title">
-            {p?.onboarded ? t('Mi perfil') : t('Completá tu perfil')}
-          </h1>
-          <p>
-            {p?.onboarded
-              ? t('Editá tu información y elegí qué querés compartir en el directorio.')
-              : t('Completá estos datos para entrar a tu espacio.')}
-          </p>
-        </div>
-        {!p?.onboarded && (
-          <ActionForm action={signOut} submit={t('Cerrar sesión')} className="profile-signout" />
-        )}
-      </div>
-      {ticket && (
-        <div className="profile-ticket-preview">
-          <MemberTicket member={ticket} />
-          <p>
-            {p.public_profile ? (
-              <Link className="text-link" href="/members">
-                {t('Visible en el directorio')}
-              </Link>
-            ) : (
-              t('Vista previa privada')
-            )}
-          </p>
-        </div>
-      )}
-      <ActionForm
-        action={saveProfile}
-        submit={p?.onboarded ? t('Guardar mi perfil') : t('Crear mi perfil')}
-        className="profile-form"
-      >
-        {!p?.onboarded && typeof next === 'string' && (
-          <input type="hidden" name="next" value={next} />
-        )}
-        <Field
-          name="display_name"
-          label={t('¿Cómo te llamás?')}
-          defaultValue={p?.display_name}
-          required
-          minLength={2}
-          maxLength={80}
-          autoComplete="nickname"
-        />
-        <ProfileLocationFields
-          countries={countryOptions(language)}
-          savedCountry={savedCountryCode(preferences.data.country)}
-          savedCity={p?.city || null}
-        />
-        <SelectField
-          name="experience"
-          label={t('Tu experiencia')}
-          defaultValue={p?.experience || 'starting'}
-          options={[
-            { value: 'starting', label: t('Estoy empezando') },
-            { value: 'student', label: t('Estudiante') },
-            { value: 'junior', label: 'Junior' },
-            { value: 'mid', label: t('Intermedia') },
-            { value: 'senior', label: t('Avanzada') },
-          ]}
-        />
-        <fieldset aria-describedby="profile-activities-help">
-          <legend>{t('¿Qué hacés? (opcional)')}</legend>
-          <small id="profile-activities-help">
-            {t(
-              'Podés elegir varias opciones. Solo vos y quienes administran la comunidad pueden ver tus respuestas.',
-            )}
-          </small>
-          {memberActivities.map(({ value, label }) => (
-            <label className="check-label" key={value}>
-              <input
-                type="checkbox"
-                name="activities"
-                value={value}
-                defaultChecked={preferences.data.activities.includes(value)}
-              />
-              {t(label)}
-            </label>
-          ))}
-          <Field
-            name="other_activity"
-            label={t('Otra actividad (opcional)')}
-            defaultValue={preferences.data.other_activity}
-            maxLength={otherActivityMaxLength}
+    <>
+      <header className={styles.profileHeader}>
+        <div className={styles.cover} aria-hidden="true">
+          <Image
+            src="/campus/community.webp"
+            fill
+            alt=""
+            sizes="(max-width: 56rem) calc(100vw - 2rem), 75vw"
+            loading="eager"
           />
-        </fieldset>
-        <details className="profile-details" open={p?.onboarded || undefined}>
-          <summary>
-            {t('Detalles del perfil y preferencias (opcional)')}
-            <ChevronDown size={18} aria-hidden="true" />
-          </summary>
-          <div className="profile-details-content">
-            <fieldset>
-              <legend>{t('¿Qué te interesa?')}</legend>
-              {interests.data.map((i) => (
-                <label className="check-label" key={i.id}>
-                  <input
-                    type="checkbox"
-                    name="interests"
-                    value={i.id}
-                    defaultChecked={ids.includes(i.id)}
-                  />
-                  {t(i.name)}
-                </label>
-              ))}
-            </fieldset>
-            <Field
-              name="github_url"
-              label={t('GitHub (opcional)')}
-              type="url"
-              defaultValue={p?.github_url || ''}
-              placeholder="https://github.com/tu-usuario"
-            />
-            <Field
-              name="linkedin_url"
-              label={t('LinkedIn (opcional)')}
-              type="url"
-              defaultValue={p?.linkedin_url || ''}
-            />
-            <Field
-              name="website"
-              label={t('Tu web (opcional)')}
-              type="url"
-              defaultValue={p?.website || ''}
-            />
-            <TextArea
-              name="bio"
-              label={t('Algo sobre vos (hasta 500 caracteres)')}
-              defaultValue={p?.bio || ''}
-              maxLength={500}
-            />
-            <label className="check-label">
-              <input
-                type="checkbox"
-                name="public_profile"
-                defaultChecked={p?.public_profile || false}
-              />
-              {t('Quiero mostrar mi nombre, ciudad, bio y GitHub en el directorio público.')}
-            </label>
-            <label className="check-label">
-              <input type="checkbox" name="updates" defaultChecked={preferences.data.updates} />
-              {t('Quiero recibir novedades de la comunidad. Puedo cambiarlo cuando quiera.')}
-            </label>
+        </div>
+        <div className={styles.visibilityCorner}>
+          <ProfileVisibility publicProfile={profile.public_profile} />
+        </div>
+        <div className={styles.identity}>
+          <ProfilePhoto savedPhoto={avatar?.signedUrl} className={styles.avatar}>
+            <span className={styles.avatarFace} aria-hidden="true">
+              {avatar?.signedUrl ? (
+                <Image src={avatar.signedUrl} width={104} height={104} alt="" unoptimized />
+              ) : (
+                initials || <UserRound size={28} />
+              )}
+            </span>
+          </ProfilePhoto>
+          <div className={styles.identityText}>
+            <h1>{name || t('Mi perfil')}</h1>
+            {profile.city && (
+              <span className={styles.location}>
+                <MapPin size={16} aria-hidden="true" />
+                <span>{profile.city}</span>
+              </span>
+            )}
           </div>
-        </details>
-        <p className="profile-privacy">
-          <LockKeyhole size={15} aria-hidden="true" />
-          {t('Tu perfil es privado por defecto.')}
-        </p>
-      </ActionForm>
-      {p?.onboarded && <ProfilePhoto savedPhoto={avatar?.signedUrl} />}
-    </section>
+          <Button variant="outline" size="sm" className={styles.editAction} asChild>
+            <Link href="/dashboard/settings?tab=perfil">
+              <Pencil size={16} data-icon="inline-start" aria-hidden="true" />
+              {t('Editar perfil')}
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <div className={styles.layout}>
+        <div className={styles.column}>
+          <section className={styles.section} aria-labelledby="profile-about-title">
+            <h2 id="profile-about-title">{t('Sobre mí')}</h2>
+            <Card>
+              <CardContent>
+                <p className={bio ? styles.bio : styles.empty}>
+                  {bio || t('Todavía no agregaste una descripción.')}
+                </p>
+              </CardContent>
+            </Card>
+          </section>
+          {projects.length > 0 && (
+            <section className={styles.section} aria-labelledby="profile-projects-title">
+              <h2 id="profile-projects-title">{t('Proyectos publicados')}</h2>
+              <Card className={styles.linkCard}>
+                <ul className={styles.links} role="list">
+                  {projects.map(({ slug, title }) => (
+                    <li key={slug}>
+                      <Link href={'/projects/' + slug} className={styles.projectLink}>
+                        <span>{title}</span>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </section>
+          )}
+        </div>
+        <section className={styles.section} aria-labelledby="profile-links-title">
+          <h2 id="profile-links-title">{t('Enlaces')}</h2>
+          {links.length ? (
+            <Card className={styles.linkCard}>
+              <ul className={styles.links} role="list">
+                {links.map(({ label, href, Icon }) => (
+                  <li key={label}>
+                    <a href={href} target="_blank" rel="noreferrer" className={styles.externalLink}>
+                      <Icon size={17} aria-hidden="true" />
+                      <span>
+                        {label}
+                        <span className="sr-only"> {t('Abre en una pestaña nueva.')}</span>
+                      </span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent>
+                <p className={styles.empty}>{t('Todavía no agregaste enlaces.')}</p>
+              </CardContent>
+            </Card>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

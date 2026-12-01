@@ -1,19 +1,75 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import { ImagePlus, LockKeyhole, Upload } from 'lucide-react';
+import { Camera, ImagePlus, LockKeyhole, Upload } from 'lucide-react';
 import { useI18n } from '@/components/i18n/provider';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogIconClose,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/overlays';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { FormState } from '@/components/action-form';
 import { uploadAvatar } from '@/features/members/actions';
 import { avatarTypes, isAvatarFile } from '@/features/members/avatar';
+import { cn } from '@/lib/utils';
+import styles from './profile-photo.module.css';
 
 type Selection = { file: File; preview: string };
 type UploadState = FormState & { preview?: string };
 
-export function ProfilePhoto({ savedPhoto }: { savedPhoto?: string }) {
+export function ProfilePhoto({
+  savedPhoto,
+  className,
+  children,
+}: {
+  savedPhoto?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
+  const editLabel = t('Editar foto de perfil');
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Tooltip
+          className={cn(styles.trigger, className)}
+          type="button"
+          label={editLabel}
+          render={<button type="button" />}
+        >
+          {children}
+          <span className={styles.triggerIcon} aria-hidden="true">
+            <Camera size={15} />
+          </span>
+        </Tooltip>
+      </DialogTrigger>
+      <DialogContent>
+        <div className={styles.header}>
+          <div className={styles.heading}>
+            <DialogTitle>{t('Foto de perfil')}</DialogTitle>
+            <DialogDescription className={styles.privacy}>
+              <LockKeyhole size={14} aria-hidden="true" />
+              {t('Tu foto se guarda en privado.')}
+            </DialogDescription>
+          </div>
+          <DialogIconClose label={t('Cerrar')} />
+        </div>
+        <ProfilePhotoEditor savedPhoto={savedPhoto} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProfilePhotoEditor({ savedPhoto }: { savedPhoto?: string }) {
+  const { t } = useI18n();
+  const formatId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [loadedPreview, setLoadedPreview] = useState<string>();
@@ -38,8 +94,8 @@ export function ProfilePhoto({ savedPhoto }: { savedPhoto?: string }) {
     (state.ok ? !selection && state.message : state.preview === preview && state.message);
 
   return (
-    <section className="profile-photo" aria-labelledby="profile-photo-title">
-      <div className="profile-photo-preview">
+    <div className={styles.editor}>
+      <div className={styles.preview}>
         {photo ? (
           <Image
             key={photo}
@@ -63,11 +119,11 @@ export function ProfilePhoto({ savedPhoto }: { savedPhoto?: string }) {
         )}
       </div>
 
-      <div className="profile-photo-content">
-        <h2 id="profile-photo-title">{t('Foto de perfil')}</h2>
-        <p id="profile-photo-formats">{t('Imagen PNG, JPG o WebP, hasta 2 MB')}</p>
-
-        <form action={save} className="profile-photo-form">
+      <div className={styles.content}>
+        <p className={styles.formats} id={formatId}>
+          {t('Imagen PNG, JPG o WebP, hasta 2 MB')}
+        </p>
+        <form action={save} className={styles.form}>
           <input
             ref={fileInput}
             type="file"
@@ -86,23 +142,29 @@ export function ProfilePhoto({ savedPhoto }: { savedPhoto?: string }) {
               setSelection({ file, preview: URL.createObjectURL(file) });
             }}
           />
-          <div className="profile-photo-actions">
+          <div className={styles.actions}>
             <Button
               variant="outline"
+              size="sm"
               type="button"
               disabled={pending}
-              aria-describedby="profile-photo-formats"
+              aria-describedby={formatId}
               onClick={() => fileInput.current?.click()}
             >
-              <Upload size={16} aria-hidden="true" />
+              <Upload size={16} data-icon="inline-start" aria-hidden="true" />
               {photo ? t('Elegí otra imagen') : t('Elegí una imagen')}
             </Button>
-            <Button type="submit" disabled={!selection || loadedPreview !== preview || pending}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!selection || loadedPreview !== preview}
+              pending={pending}
+            >
               {pending ? t('Guardando imagen…') : t('Guardar imagen')}
             </Button>
           </div>
           {selection && (
-            <div className="profile-photo-selection">
+            <div className={styles.selection}>
               <span role="status">{selection.file.name}</span>
               <Button
                 variant="ghost"
@@ -124,12 +186,7 @@ export function ProfilePhoto({ savedPhoto }: { savedPhoto?: string }) {
             </p>
           )}
         </form>
-
-        <p className="profile-photo-private">
-          <LockKeyhole size={14} aria-hidden="true" />
-          {t('Tu foto se guarda en privado.')}
-        </p>
       </div>
-    </section>
+    </div>
   );
 }
