@@ -1,0 +1,37 @@
+.layout {
+  display: grid;
+  grid-template-areas: 'access';
+  align-items: center;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+  padding-block: clamp(1rem, 4dvh, 2.5rem);
+}
+
+.access {
+  display: flex;
+  grid-area: access;
+  flex-direction: column;
+  gap: clamp(1.5rem, 4vw, 2rem);
+  justify-self: center;
+  width: min(100%, 25rem);
+  min-width: 0;
+}
+
+.title {
+  color: var(--foreground);
+  font-size: clamp(2.6rem, 5.5vw, 4rem);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.title :global(.marker-word) {
+  display: block;
+  margin-block-start: 0.12em;
+  color: var(--primary);
+  font-size: 0.94em;
+  letter-spacing: -0.02em;
+}

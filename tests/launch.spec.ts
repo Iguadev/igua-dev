@@ -52,7 +52,8 @@ test('launch journey is honest and public routes are accessible', async ({ page 
     page.getByRole('heading', { name: 'El próximo encuentro empieza con vos.' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Quiero ser parte', exact: true }).click();
-  const authPanel = page.locator('.auth-panel');
+  await expect(page.getByRole('heading', { level: 1, name: 'Sumate a IGUA.DEV' })).toBeVisible();
+  const authPanel = page.locator('[data-slot="auth-panel"]');
   const continueButton = authPanel.getByRole('button', {
     name: 'Continuar con Pollar',
     exact: true,

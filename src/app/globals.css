@@ -35,6 +35,19 @@ body {
   font-family: var(--font-geist-sans), sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+body:has(> #main > [data-slot='auth-screen']) {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+body:has(> #main > [data-slot='auth-screen']) > #main {
+  display: flex;
+  flex: 1;
+}
+body:has(> #main > [data-slot='auth-screen']) > .site-footer {
+  display: none;
+}
 a {
   text-decoration: none;
   color: inherit;
@@ -761,31 +774,6 @@ a:hover {
 .form .button {
   justify-self: start;
 }
-.auth-layout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 100px;
-  align-items: start;
-  padding-top: 40px;
-}
-.auth-panel {
-  padding: 35px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-top: 35px;
-  background: #10181e;
-}
-.auth-panel h2 {
-  font-size: 24px;
-  margin-bottom: 12px;
-}
-.auth-panel > p {
-  font-size: 13px;
-  margin-bottom: 25px;
-}
-.auth-continue {
-  width: 100%;
-}
 .notice {
   border-left: 2px solid var(--primary);
   padding: 14px 20px;
@@ -1472,9 +1460,6 @@ html.menu-open {
     font-size: clamp(2.7rem, 5vw, 4.25rem);
   }
 
-  .auth-layout {
-    gap: 50px;
-  }
 }
 @media (max-width: 800px) {
   .desktop-nav {
@@ -1522,19 +1507,6 @@ html.menu-open {
   }
   .metrics {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .auth-layout {
-    grid-template-columns: 1fr;
-    gap: 0;
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 0;
-  }
-  .auth-layout .page-intro {
-    padding-bottom: 10px;
-  }
-  .auth-panel {
-    margin-top: 20px;
   }
   .two-column {
     gap: 30px;
@@ -1612,9 +1584,6 @@ html.menu-open {
   .form select,
   .form textarea {
     font-size: 16px;
-  }
-  .auth-panel {
-    padding: 24px;
   }
   .dashboard-layout {
     display: block;

@@ -1,9 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useI18n } from '@/components/i18n/provider';
 import { Button } from '@/components/ui/button';
+import styles from './auth-panel.module.css';
 
 const PollarAuthFlow = dynamic(
   () => import('./pollar-auth-flow').then((module) => module.PollarAuthFlow),
@@ -12,7 +14,11 @@ const PollarAuthFlow = dynamic(
 
 function PollarLoading() {
   const { t } = useI18n();
-  return <p role="status">{t('Un momento…')}</p>;
+  return (
+    <p className="text-sm" role="status">
+      {t('Un momento…')}
+    </p>
+  );
 }
 
 export function PollarAuth({ apiKey, next }: { apiKey: string; next: string }) {
@@ -22,11 +28,9 @@ export function PollarAuth({ apiKey, next }: { apiKey: string; next: string }) {
   if (started) return <PollarAuthFlow apiKey={apiKey} next={next} />;
 
   return (
-    <div className="form">
-      <p>{t('Ingresá con Google, GitHub, tu billetera Stellar o tu email.')}</p>
-      <Button className="auth-continue" type="button" onClick={() => setStarted(true)}>
-        {t('Continuar con Pollar')}
-      </Button>
-    </div>
+    <Button className={styles.action} type="button" onClick={() => setStarted(true)}>
+      {t('Continuar con Pollar')}
+      <ArrowRight aria-hidden="true" data-icon="inline-end" size={18} />
+    </Button>
   );
 }
