@@ -1,0 +1,147 @@
+.section,
+.formSection {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  scroll-margin-block-start: 1rem;
+}
+
+.formSection {
+  width: min(100%, 48rem);
+}
+
+.sectionHeading,
+.projectActions,
+.metadata {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.sectionHeading {
+  justify-content: space-between;
+}
+
+.sectionHeading h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.projectList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.projectCard {
+  gap: 1rem;
+}
+
+.metadata {
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+}
+
+.reviewNote {
+  display: grid;
+  gap: 0.25rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.reviewNote dt {
+  font-weight: 600;
+}
+
+.reviewNote dd,
+.copyStatus {
+  color: var(--muted-foreground);
+}
+
+.description {
+  max-width: 70ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.projectActions > form {
+  min-width: 0;
+}
+
+.sectionHeading :global(.button),
+.projectActions :global(.button),
+.projectForm :global(.button),
+.empty :global(.button),
+.memberCode :global(.button) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.projectForm:global(.form) {
+  max-width: none;
+  gap: 1.5rem;
+}
+
+.projectForm .fieldGroup {
+  min-inline-size: 0;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.projectForm .fieldGroup legend {
+  padding: 0;
+  margin-block-end: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.formLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.memberCode {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.memberCode > :global([data-slot='ui-field']) {
+  width: 100%;
+}
+
+.memberCode input {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8125rem;
+}
+
+.memberCode :global(.button) {
+  min-height: var(--control-height);
+  text-align: start;
+}
+
+.copyStatus {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.copyStatus:empty {
+  position: absolute;
+}
