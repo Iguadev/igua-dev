@@ -21,7 +21,7 @@ export function ActionForm({
   className?: string;
   danger?: boolean;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const [state, formAction, pending] = useActionState(action, {});
   const reduced = useReducedMotion();
   return (
@@ -42,7 +42,8 @@ export function ActionForm({
       <Button
         type="submit"
         variant={danger ? 'destructive' : 'default'}
-        disabled={disabled || pending}
+        disabled={disabled}
+        pending={pending}
       >
         {pending ? t('Un momento…') : t(submit)}
       </Button>
