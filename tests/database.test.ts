@@ -428,6 +428,104 @@ describe.sequential('onboarding, public access and staff boundaries', () => {
     await asUser(B, save, [JSON.stringify({ ...profile, ...empty }), []]);
     expect((await asUser(B, read, [B])).rows).toEqual([empty]);
   });
+  it('persists ordered activities privately and preserves existing legacy titles', async () => {
+    const read =
+      'select activities, other_activity, activity_order from member_preferences where member_id=$1';
+    const save = 'select save_profile($1::jsonb,$2::uuid[],$3::jsonb)';
+    const profile = { display_name: 'Test', city: 'Puerto Iguazú', experience: 'junior' };
+    const legacy = 'Diseño 3D + arte';
+    await asUser(B, 'select save_profile($1::jsonb,$2::uuid[])', [
+      JSON.stringify({ ...profile, other_activity: legacy }),
+      [],
+    ]);
+    const order = [
+      { kind: 'custom', value: '  EDICIO\u0301N  AUDIOVISUAL ' },
+      { kind: 'preset', value: 'teaching' },
+      { kind: 'custom', value: legacy },
+      { kind: 'preset', value: 'mentoring' },
+      { kind: 'custom', value: ' MÚSICA POPULAR ' },
+    ];
+    const normalized = order.map((item, index) =>
+      index === 0
+        ? { ...item, value: 'Edición audiovisual' }
+        : index === 4
+          ? { ...item, value: 'Música popular' }
+          : item,
+    );
+    const saved = {
+      activities: ['mentoring', 'teaching'],
+      other_activity: 'Edición audiovisual',
+      activity_order: normalized,
+    };
+    await asUser(B, save, [JSON.stringify(profile), [], JSON.stringify(order)]);
+    expect((await asUser(B, read, [B])).rows).toEqual([saved]);
+    expect((await asUser(A, read, [B])).rows).toEqual([]);
+    expect((await asUser(D, read, [B])).rows).toEqual([saved]);
+    await expect(
+      asUser(B, 'update member_preferences set activity_order=$1 where member_id=$2', ['[]', B]),
+    ).rejects.toThrow('permission denied');
+
+    for (const invalid of [
+      [{ kind: 'custom', value: 'Diseño ４' }],
+      [{ kind: 'custom', value: 'Diseño +' }],
+      [
+        { kind: 'custom', value: 'MÚSICA' },
+        { kind: 'custom', value: 'música' },
+      ],
+      [
+        { kind: 'preset', value: 'mentoring' },
+        { kind: 'custom', value: 'mentoría' },
+      ],
+    ]) {
+      await expect(
+        asUser(B, save, [JSON.stringify(profile), [], JSON.stringify(invalid)]),
+      ).rejects.toThrow('INVALID_ACTIVITY_ORDER');
+    }
+    const changed = [...normalized].reverse();
+    await asUser(B, save, [JSON.stringify(profile), [], JSON.stringify(changed)]);
+    expect((await asUser(B, read, [B])).rows).toEqual([
+      {
+        activities: ['mentoring', 'teaching'],
+        other_activity: 'Música popular',
+        activity_order: changed,
+      },
+    ]);
+    await asUser(B, save, [JSON.stringify(profile), [], '[]']);
+    expect((await asUser(B, read, [B])).rows).toEqual([
+      {
+        activities: [],
+        other_activity: '',
+        activity_order: [],
+      },
+    ]);
+  });
+  it('changes profile visibility independently and preserves it during other profile saves', async () => {
+    const read = 'select id, public_profile from profiles where id=$1';
+    const set = 'select set_profile_visibility($1::boolean)';
+    const save = 'select save_profile($1::jsonb,$2::uuid[],$3::jsonb)';
+    const profile = { display_name: 'Test', city: 'Puerto Iguazú', experience: 'junior' };
+
+    await asUser(B, set, [true]);
+    expect((await asUser(A, read, [B])).rows).toEqual([{ id: B, public_profile: true }]);
+    await asUser(B, save, [JSON.stringify(profile), [], '[]']);
+    expect((await asUser(A, read, [B])).rows).toEqual([{ id: B, public_profile: true }]);
+    await asUser(B, set, [false]);
+    expect((await asUser(A, read, [B])).rows).toEqual([]);
+    expect((await asUser(B, read, [B])).rows).toEqual([{ id: B, public_profile: false }]);
+    await expect(asUser(B, set, [null])).rejects.toThrow('INVALID_PROFILE_VISIBILITY');
+    await expect(
+      sql.transaction(async (tx) => {
+        await tx.exec('set local role anon');
+        await tx.query(set, [true]);
+      }),
+    ).rejects.toThrow('permission denied');
+    await sql.query('update public.profiles set onboarded=false where id=$1', [C]);
+    try {
+      await expect(asUser(C, set, [true])).rejects.toThrow('ONBOARDING_REQUIRED');
+    } finally {
+      await sql.query('update public.profiles set onboarded=true where id=$1', [C]);
+    }
+  });
   it('requires onboarding before registration even on direct RPC calls', async () => {
     await sql.query('update profiles set onboarded=false where id=$1', [C]);
     await expect(asUser(C, 'select register_event($1)', [E])).rejects.toThrow(
@@ -483,6 +581,22 @@ describe.sequential('onboarding, public access and staff boundaries', () => {
   it('hides public profiles immediately on deletion request', async () => {
     await sql.query('update profiles set public_profile=true where id=$1', [A]);
     await asUser(A, 'select request_deletion()');
+    expect((await asUser(B, 'select * from profiles where id=$1', [A])).rows).toHaveLength(0);
+    await expect(asUser(A, 'select set_profile_visibility(true)')).rejects.toThrow(
+      'PROFILE_DELETION_REQUESTED',
+    );
+    await expect(
+      asUser(A, 'select save_profile($1::jsonb,$2::uuid[])', [
+        JSON.stringify({
+          display_name: 'Test',
+          city: 'Puerto Iguazú',
+          experience: 'junior',
+          public_profile: true,
+        }),
+        [],
+      ]),
+    ).rejects.toThrow('PROFILE_DELETION_REQUESTED');
+    await asUser(A, 'select set_profile_visibility(false)');
     expect((await asUser(B, 'select * from profiles where id=$1', [A])).rows).toHaveLength(0);
     const r = await asUser<{ deletion_requested_at: string }>(
       A,
