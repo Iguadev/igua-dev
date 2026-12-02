@@ -1,0 +1,122 @@
+.layout {
+  display: grid;
+  grid-template-areas: 'access';
+  align-items: center;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+  padding-block: clamp(1rem, 4dvh, 2.5rem);
+}
+
+.access {
+  display: flex;
+  grid-area: access;
+  flex-direction: column;
+  gap: clamp(1.5rem, 4vw, 2rem);
+  justify-self: center;
+  width: min(100%, 25rem);
+  min-width: 0;
+}
+
+.title {
+  color: var(--foreground);
+  font-size: clamp(2.6rem, 5.5vw, 4rem);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.title :global(.marker-word) {
+  display: block;
+  margin-block-start: 0.12em;
+  color: var(--primary);
+  font-size: 0.94em;
+  letter-spacing: -0.02em;
+}
+
+.welcome {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (update: fast) {
+  .title,
+  .welcome,
+  .access :global([data-slot='auth-panel']) > * {
+    opacity: 1;
+    translate: none;
+    transition:
+      opacity var(--motion-standard) var(--ease-out),
+      translate var(--motion-standard) var(--ease-out);
+  }
+
+  .welcome,
+  .access :global([data-slot='auth-panel']) > * {
+    transition-delay: 40ms;
+  }
+
+  .access :global([data-slot='auth-panel']) > :last-child {
+    transition-delay: 80ms;
+  }
+
+  .access :global([data-slot='auth-panel']) > :focus-within {
+    transition: none;
+  }
+
+  @starting-style {
+    .title {
+      opacity: 0.2;
+      translate: 0 8px;
+    }
+
+    .welcome {
+      opacity: 0;
+      translate: 0 12px;
+    }
+
+    .access :global([data-slot='auth-panel']) > :not(:focus-within) {
+      opacity: 0.55;
+      translate: 0 6px;
+    }
+  }
+}
+
+@media (min-width: 56rem) {
+  .layout {
+    grid-template-areas: 'welcome access';
+    grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+  }
+
+  .access {
+    justify-self: start;
+  }
+
+  .welcome {
+    display: grid;
+    grid-area: welcome;
+    justify-self: center;
+    width: 100%;
+    min-width: 0;
+    max-width: max(0px, calc((100dvh - 10.5rem) * 600 / 530));
+    aspect-ratio: 600 / 530;
+    place-items: end center;
+    background: radial-gradient(
+      ellipse 48% 46% at 50% 54%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent
+    );
+  }
+
+  .welcome > * {
+    display: block;
+    width: 100%;
+  }
+
+  .welcome img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}

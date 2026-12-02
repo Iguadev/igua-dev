@@ -1,0 +1,124 @@
+.gallery {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 8vw, 6.5rem) var(--page-gutter) var(--section-space);
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  display: grid;
+  align-items: end;
+  gap: var(--section-space);
+  margin-bottom: clamp(2rem, 6vw, 4.5rem);
+}
+
+.hero h1,
+.section h2 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.hero h1 span {
+  display: inline-block;
+  font-size: 0.85em;
+  letter-spacing: -0.03em;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+}
+
+.palette > div {
+  display: flex;
+  min-height: 4.5rem;
+  flex-direction: column;
+  justify-content: end;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.palette > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.palette dd {
+  margin: 0;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem clamp(0.75rem, 2.4vw, 1.5rem);
+  padding-block: 0.5rem;
+  border-block: 1px solid var(--border);
+}
+
+.index a {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.index a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-underline-offset: 0.35em;
+}
+
+.section {
+  display: grid;
+  align-items: start;
+  gap: clamp(1.25rem, 4vw, 2.5rem);
+  padding-block: var(--section-space);
+  border-bottom: 1px solid var(--border);
+}
+
+.specimens {
+  display: grid;
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+.specimens > div {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.specimens dd {
+  margin: 0.2rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 50rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);
+  }
+
+  .section {
+    grid-template-columns: minmax(11rem, 1fr) minmax(0, 3fr);
+  }
+
+  .specimens {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

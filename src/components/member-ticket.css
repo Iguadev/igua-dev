@@ -12,7 +12,7 @@
 .members-heading p {
   max-width: 49ch;
   margin-top: 18px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .member-ticket-grid {
@@ -250,7 +250,7 @@
 
 .profile-ticket-preview > p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 
@@ -258,7 +258,7 @@
   padding: clamp(20px, 5vw, 34px);
   border: 1px solid var(--border);
   border-radius: 14px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .members-empty p {

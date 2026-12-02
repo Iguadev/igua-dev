@@ -141,6 +141,7 @@ Dominio canónico: `www.iguazu.dev` (el apex `iguazu.dev` redirige con 308). En 
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Proveedores, admin bootstrap, cron, bajas |
 | [docs/SEO-GEO.md](docs/SEO-GEO.md) | i18n, SEO, AEO, llms.txt |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | Qué se verificó y qué falta para un lanzamiento público |
+| [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Fundamentos visuales, componentes y galería local |
 | [docs/PLAN.md](docs/PLAN.md) | Plan original e investigación regional |
 
 Para agregar o editar la biblioteca: `src/features/resources/catalog.ts`. Verificá el destino y actualizá la fecha de revisión en la ruta. Los enlaces no son alianzas.

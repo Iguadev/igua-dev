@@ -1,0 +1,44 @@
+<svg width="240" height="200" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>IGUA.DEV</title>
+  <style>
+    /* Three paths from symbol-reverse.svg, with the original geometry and resting pose. */
+    @media (prefers-reduced-motion: no-preference) {
+      .toucan, .neck, .bill, .eye {
+        transform-box: view-box;
+        animation-duration: 2400ms;
+        animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+        animation-iteration-count: infinite;
+      }
+      .toucan { animation-name: bob; }
+      .neck { transform-origin: 67px 126px; animation-name: tuck; }
+      .bill { transform-origin: 145px 67px; animation-name: lift; }
+      .eye { transform-origin: 97px 79px; animation-name: wink; }
+    }
+
+    @keyframes bob {
+      0%, 100% { transform: translateY(1px); }
+      33% { transform: translateY(-4px); }
+      55% { transform: translateY(2px); }
+      74% { transform: translateY(-3px); }
+    }
+    @keyframes tuck {
+      0%, 14%, 46%, 100% { transform: none; }
+      26%, 36% { transform: translate(-7px, 4px) rotate(-2deg); }
+    }
+    @keyframes lift {
+      0%, 15%, 52%, 100% { transform: none; }
+      27%, 39% { transform: translate(9px, -7px) rotate(7deg); }
+      48% { transform: rotate(-2deg); }
+    }
+    @keyframes wink {
+      0%, 17%, 54%, 62%, 70%, 100% { transform: none; }
+      26%, 44% { transform: translate(7px, -10px) rotate(-11deg); }
+      65%, 66% { transform: scaleY(0.18); }
+    }
+  </style>
+  <g class="toucan" fill="white">
+    <path class="neck" d="M8 192V160C8 74 64 12 140 12H146C99 32 72 66 72 111C72 148 89 176 114 192H8Z"/>
+    <path class="bill" d="M140 12C196 12 236 51 236 119C202 100 166 103 126 128V48C126 29 130 19 140 12Z"/>
+    <path class="eye" d="M105 69H89C87.8954 69 87 69.8954 87 71V87C87 88.1046 87.8954 89 89 89H105C106.105 89 107 88.1046 107 87V71C107 69.8954 106.105 69 105 69Z"/>
+  </g>
+</svg>

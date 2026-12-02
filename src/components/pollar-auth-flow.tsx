@@ -4,10 +4,14 @@ import { PollarProvider, usePollar } from '@pollar/react';
 import '@pollar/react/styles.css';
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react';
 import { buildProof, defaultKeyManager, type PollarClientConfig } from '@pollar/core';
+import { ArrowRight } from 'lucide-react';
 import { useI18n } from '@/components/i18n/provider';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { BrandLoader } from '@/components/ui/brand-loader';
 import { Button } from '@/components/ui/button';
 import { signInWithPollar } from '@/features/auth/actions';
 import { pollarSessionUrl } from '@/lib/env';
+import styles from './auth-panel.module.css';
 
 export function PollarAuthFlow({ apiKey, next }: { apiKey: string; next: string }) {
   const [client] = useState(() => {
@@ -56,8 +60,9 @@ function PollarSignIn({
   return isAuthenticated && verified ? (
     <PollarSession next={next} keyManager={keyManager} />
   ) : (
-    <Button className="auth-continue" type="button" onClick={openLoginModal}>
+    <Button className={styles.action} type="button" onClick={openLoginModal}>
       {t('Continuar con Pollar')}
+      <ArrowRight aria-hidden="true" data-icon="inline-end" size={18} />
     </Button>
   );
 }
@@ -110,21 +115,30 @@ function PollarSession({
     signInOnMount();
   }, []);
 
-  if (pending || !status) return <p role="status">{t('Estamos abriendo tu sesión…')}</p>;
+  if (pending || !status) return <BrandLoader label={t('Estamos abriendo tu sesión…')} />;
 
   return (
-    <div className="form">
-      <p role="alert">
-        {status === 'account-conflict'
-          ? t('Estos métodos están asociados a cuentas distintas. Ingresá con tu método habitual.')
-          : t('No pudimos iniciar sesión. Intentá de nuevo.')}
-      </p>
+    <div className="grid min-w-0 gap-3">
+      <Alert tone="destructive">
+        <AlertDescription>
+          {status === 'account-conflict'
+            ? t(
+                'Estos métodos están asociados a cuentas distintas. Ingresá con tu método habitual.',
+              )
+            : t('No pudimos iniciar sesión. Intentá de nuevo.')}
+        </AlertDescription>
+      </Alert>
       {status === 'error' && (
-        <Button type="button" onClick={signIn}>
+        <Button type="button" className={styles.action} onClick={signIn}>
           {t('Intentar de nuevo')}
         </Button>
       )}
-      <Button type="button" variant="outline" onClick={logout}>
+      <Button
+        type="button"
+        className={styles.action}
+        variant={status === 'account-conflict' ? 'default' : 'outline'}
+        onClick={logout}
+      >
         {t('Cambiar de cuenta de Pollar')}
       </Button>
     </div>

@@ -5,6 +5,9 @@ import { languagePath, pathLanguage, stripLanguage } from '@/lib/i18n/routing';
 export async function proxy(request: NextRequest) {
   const language = pathLanguage(request.nextUrl.pathname);
   const pathname = stripLanguage(request.nextUrl.pathname);
+  if (pathname === '/dev/design-system' && process.env.NODE_ENV !== 'development') {
+    return new NextResponse(null, { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
+  }
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-igua-language', language);
   requestHeaders.set('x-igua-path', pathname);

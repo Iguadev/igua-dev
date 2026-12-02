@@ -1,0 +1,74 @@
+.disclosure {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--card);
+}
+
+.trigger {
+  display: flex;
+  min-height: var(--control-height);
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: calc(var(--control-radius) - 1px);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  list-style: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.trigger::-webkit-details-marker {
+  display: none;
+}
+
+.trigger:hover {
+  background: var(--control-hover);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: -2px;
+}
+
+.icon,
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.chevron {
+  margin-inline-start: auto;
+  transition: transform var(--motion-standard) var(--ease-out);
+}
+
+.disclosure[open] .trigger {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.disclosure[open] .icon {
+  color: var(--primary);
+}
+
+.disclosure[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.content {
+  min-width: 0;
+  padding: 0.25rem 0.75rem 0.625rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .chevron {
+    transition: none;
+  }
+}

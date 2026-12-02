@@ -3,13 +3,23 @@ import { safeNext, csv } from '../src/lib/utils';
 import { profileSchema, projectSchema, eventSchema } from '../src/lib/validation';
 import { countryOptions, isCountryCode, savedCountryCode } from '../src/lib/countries';
 describe('unsafe input boundaries', () => {
-  it('restores saved country names and uses assigned country codes for new selections', () => {
+  it('restores saved country names even when a country is unavailable for new selections', () => {
     expect(savedCountryCode('Costa Rica')).toBe('CR');
     expect(savedCountryCode('Brasil')).toBe('BR');
     expect(savedCountryCode('PY')).toBe('PY');
+    expect(savedCountryCode('Alemania')).toBe('DE');
     expect(savedCountryCode('Unknown place')).toBeNull();
+    expect(isCountryCode('DE')).toBe(true);
     expect(isCountryCode('ZZ')).toBe(false);
-    expect(countryOptions('es')).toContainEqual({ value: 'DE', label: 'Alemania' });
+  });
+  it('offers Spanish-speaking countries in the Americas and Brazil as selectable countries', () => {
+    const options = countryOptions('es');
+    const selectableCodes = options.filter(({ disabled }) => !disabled).map(({ value }) => value);
+    expect(selectableCodes.sort()).toEqual(
+      'AR BO BR CL CO CR CU DO EC GT HN MX NI PA PE PR PY SV UY VE'.split(' '),
+    );
+    expect(options).toContainEqual({ value: 'DE', label: 'Alemania', disabled: true });
+    expect(options).toContainEqual({ value: 'HT', label: 'Haití', disabled: true });
   });
   it('keeps redirects on the same origin', () => {
     for (const path of [

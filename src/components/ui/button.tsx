@@ -8,10 +8,10 @@ const buttonVariants = cva('button', {
       default: 'button-primary',
       secondary: 'button-secondary',
       outline: 'button-outline',
-      ghost: 'button-ghost',
+      ghost: 'button-outline',
       destructive: 'button-danger',
     },
-    size: { default: '', sm: 'button-sm' },
+    size: { default: '', sm: 'button-sm', icon: 'button-icon' },
   },
   defaultVariants: { variant: 'default', size: 'default' },
 });
@@ -20,8 +20,18 @@ export function Button({
   variant,
   size,
   asChild = false,
+  pending = false,
+  disabled,
   ...props
-}: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+}: React.ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & { asChild?: boolean; pending?: boolean }) {
   const Comp = asChild ? Slot : 'button';
-  return <Comp className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  return (
+    <Comp
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+      aria-busy={pending || props['aria-busy']}
+      disabled={disabled || (!asChild && pending) || undefined}
+    />
+  );
 }

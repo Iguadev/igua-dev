@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import { languagePath, pick } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
+import { supabaseConfig } from '@/lib/env';
 import { localizeMetadata } from '@/lib/seo';
 import Link from '@/components/localized-link';
 import { ArrowRight, ArrowUpRight, BookOpen, Code2, MessagesSquare, Network } from 'lucide-react';
@@ -9,6 +11,7 @@ import { HeroMark } from '@/components/hero-mark';
 import { MarkerWord } from '@/components/marker-word';
 import { TopicRibbon } from '@/components/topic-ribbon';
 import { FrontierMap } from '@/components/frontier-map';
+import { CollectionSkeleton } from '@/components/collection-skeleton';
 import {
   ClosingCTA,
   EmptyState,
@@ -29,16 +32,17 @@ export async function generateMetadata() {
 }
 export default async function Home() {
   const { t, language } = await getI18n();
-  const [allEvents, allProjects, allPrograms, allPartners, originContent] = await Promise.all([
-    events(),
-    projects(),
-    programs(),
-    partners(),
-    content('origin'),
-  ]);
-  const upcoming = allEvents
-    .filter((e) => e.status === 'published' && new Date(e.ends_at) > new Date())
-    .slice(0, 3);
+  const hasLiveContent = supabaseConfig() !== null;
+  const originIntro = {
+    title: t('No hace falta irse lejos para llegar lejos.'),
+    body: t(
+      'Nacemos en Puerto Iguazú, en un lugar donde se encuentran países, culturas e ideas. Creemos que el talento de acá merece un espacio para encontrarse y crecer.',
+    ),
+    highlight: pick(language, { es: 'llegar lejos', pt: 'ir longe', en: 'go far' }),
+  };
+  const partnerInvitation = (
+    <p>{t('Estamos abiertos a nuevas alianzas que hagan crecer el talento local.')}</p>
+  );
   const pillars = [
     {
       icon: BookOpen,
@@ -145,24 +149,23 @@ export default async function Home() {
               <ArrowUpRight size={17} />
             </Link>
           </div>
-          {upcoming.length ? <EventCards events={upcoming} /> : <EmptyState />}
+          <Suspense
+            fallback={
+              hasLiveContent ? (
+                <CollectionSkeleton kind="event" label={t('Cargando eventos…')} />
+              ) : null
+            }
+          >
+            <UpcomingEvents />
+          </Suspense>
         </div>
       </section>
       <section className="origin-section" data-nav-tone="earth">
         <div className="container origin-grid">
           <div className="origin-copy">
-            <h2>
-              <MarkerWord
-                text={originContent?.title || t('No hace falta irse lejos para llegar lejos.')}
-                word={pick(language, { es: 'llegar lejos', pt: 'ir longe', en: 'go far' })}
-              />
-            </h2>
-            <p>
-              {originContent?.body ||
-                t(
-                  'Nacemos en Puerto Iguazú, en un lugar donde se encuentran países, culturas e ideas. Creemos que el talento de acá merece un espacio para encontrarse y crecer.',
-                )}
-            </p>
+            <Suspense fallback={<OriginIntro {...originIntro} />}>
+              <PublishedOriginIntro {...originIntro} />
+            </Suspense>
             <p>
               {t(
                 'Queremos construir ese espacio. Para aprender juntos, crear tecnología útil y abrir caminos desde nuestra ciudad hacia el mundo.',
@@ -185,7 +188,15 @@ export default async function Home() {
               <ArrowUpRight size={17} />
             </Link>
           </div>
-          <ProgramCards programs={allPrograms} preview />
+          <Suspense
+            fallback={
+              hasLiveContent ? (
+                <CollectionSkeleton kind="program" label={t('Cargando programas…')} />
+              ) : null
+            }
+          >
+            <ProgramPreview />
+          </Suspense>
         </div>
       </section>
       <section className="section projects-section">
@@ -197,25 +208,23 @@ export default async function Home() {
               <ArrowUpRight size={17} />
             </Link>
           </div>
-          {allProjects.length ? (
-            <ProjectCards projects={allProjects.slice(0, 3)} />
-          ) : (
-            <EmptyState kind="projects" compact />
-          )}
+          <Suspense
+            fallback={
+              hasLiveContent ? (
+                <CollectionSkeleton kind="project" label={t('Cargando proyectos…')} />
+              ) : null
+            }
+          >
+            <ProjectPreview />
+          </Suspense>
         </div>
       </section>
       <section className="partners-strip">
         <div className="container">
           <h2>{t('Construyamos más oportunidades.')}</h2>
-          {allPartners.length ? (
-            <div className="partner-names">
-              {allPartners.map((p) => (
-                <span key={p.id}>{p.name}</span>
-              ))}
-            </div>
-          ) : (
-            <p>{t('Estamos abiertos a nuevas alianzas que hagan crecer el talento local.')}</p>
-          )}
+          <Suspense fallback={partnerInvitation}>
+            <PartnerNames empty={partnerInvitation} />
+          </Suspense>
           <Button variant="outline" asChild>
             <Link href={languagePath(language, '/partners')}>
               {t('Ser parte como aliado')}
@@ -226,5 +235,59 @@ export default async function Home() {
       </section>
       <ClosingCTA />
     </>
+  );
+}
+
+async function UpcomingEvents() {
+  const all = await events();
+  const now = Date.now();
+  const upcoming = all
+    .filter((event) => event.status === 'published' && new Date(event.ends_at).getTime() > now)
+    .slice(0, 3);
+  return upcoming.length ? <EventCards events={upcoming} /> : <EmptyState />;
+}
+
+type OriginIntroProps = { title: string; body: string; highlight: string };
+
+function OriginIntro({ title, body, highlight }: OriginIntroProps) {
+  return (
+    <>
+      <h2>
+        <MarkerWord text={title} word={highlight} />
+      </h2>
+      <p>{body}</p>
+    </>
+  );
+}
+
+async function PublishedOriginIntro({ title, body, highlight }: OriginIntroProps) {
+  const origin = await content('origin');
+  return (
+    <OriginIntro title={origin?.title || title} body={origin?.body || body} highlight={highlight} />
+  );
+}
+
+async function ProgramPreview() {
+  return <ProgramCards programs={await programs()} preview />;
+}
+
+async function ProjectPreview() {
+  const all = await projects();
+  return all.length ? (
+    <ProjectCards projects={all.slice(0, 3)} />
+  ) : (
+    <EmptyState kind="projects" compact />
+  );
+}
+
+async function PartnerNames({ empty }: { empty: React.ReactNode }) {
+  const all = await partners();
+  if (!all.length) return empty;
+  return (
+    <div className="partner-names">
+      {all.map(({ id, name }) => (
+        <span key={id}>{name}</span>
+      ))}
+    </div>
   );
 }

@@ -1,0 +1,35 @@
+.account {
+  display: grid;
+  width: min(100%, 42rem);
+  gap: 1rem;
+}
+
+.heading {
+  color: var(--foreground);
+  font-size: var(--text-subheading);
+  font-weight: var(--text-subheading--font-weight);
+  line-height: var(--text-subheading--line-height);
+  overflow-wrap: anywhere;
+}
+
+.profileLink {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.profileLink:hover {
+  color: var(--primary);
+}
+
+.deletionForm:global(.form) {
+  max-width: none;
+  gap: 1rem;
+}
+
+.deletionForm :global(.button) {
+  max-width: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
