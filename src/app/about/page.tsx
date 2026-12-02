@@ -1,10 +1,20 @@
+import { ArrowRight, MapPin, Plus } from 'lucide-react';
+import { FrontierMap } from '@/components/frontier-map';
 import { JsonLd } from '@/components/json-ld';
-import { languagePath, pick } from '@/lib/i18n/routing';
+import { pick } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { faqEntities, localizeMetadata } from '@/lib/seo';
 import Link from '@/components/localized-link';
-import { ClosingCTA, PageIntro } from '@/components/sections';
+import { PageIntro } from '@/components/sections';
 import { content } from '@/lib/data';
+import styles from '../public-info.module.css';
+
+const principles = [
+  ['Puertas abiertas.', 'Empezar de cero también es empezar.'],
+  ['Aprender haciendo.', 'Preguntar, probar, equivocarse y volver a intentar.'],
+  ['Compartir para crecer.', 'El conocimiento vale más cuando circula.'],
+  ['Respeto por las personas.', 'La diversidad de experiencias nos hace mejores.'],
+];
 const pageMetadata = {
   title: 'Desde Iguazú, hacia el mundo',
   description:
@@ -16,8 +26,7 @@ export async function generateMetadata() {
   return localizeMetadata(pageMetadata, language);
 }
 export default async function About() {
-  const { t, language } = await getI18n();
-  const page = await content('about');
+  const [{ t, language }, page] = await Promise.all([getI18n(), content('about')]);
   const faqs = pick(language, {
     pt: [
       {
@@ -42,53 +51,53 @@ export default async function About() {
       },
     ],
     en: [
-          {
-            question: 'What is IGUA.DEV?',
-            answer:
-              'IGUA.DEV is an independent, technology-agnostic community based in Puerto Iguazú, Misiones, Argentina. It connects developers, students, designers, founders, and people curious about technology.',
-          },
-          {
-            question: 'Can I take part from outside Iguazú?',
-            answer:
-              'Yes. People from other cities and countries are welcome. Each published event will state whether it is in person, online, or hybrid.',
-          },
-          {
-            question: 'Is membership free?',
-            answer:
-              'Yes. Membership is free and open to people at every experience level. Registration opens once the community services are connected.',
-          },
-          {
-            question: 'What can I learn here?',
-            answer:
-              'Explore software engineering, open source, AI, automation, blockchain and emerging technology, and entrepreneurship. The resources library links to tutorials and documentation from the people who make the tools.',
-          },
-        ],
+      {
+        question: 'What is IGUA.DEV?',
+        answer:
+          'IGUA.DEV is an independent, technology-agnostic community based in Puerto Iguazú, Misiones, Argentina. It connects developers, students, designers, founders, and people curious about technology.',
+      },
+      {
+        question: 'Can I take part from outside Iguazú?',
+        answer:
+          'Yes. People from other cities and countries are welcome. Each published event will state whether it is in person, online, or hybrid.',
+      },
+      {
+        question: 'Is membership free?',
+        answer:
+          'Yes. Membership is free and open to people at every experience level. Registration opens once the community services are connected.',
+      },
+      {
+        question: 'What can I learn here?',
+        answer:
+          'Explore software engineering, open source, AI, automation, blockchain and emerging technology, and entrepreneurship. The resources library links to tutorials and documentation from the people who make the tools.',
+      },
+    ],
     es: [
-          {
-            question: '¿Qué es IGUA.DEV?',
-            answer:
-              'IGUA.DEV es una comunidad independiente y abierta de tecnología con base en Puerto Iguazú, Misiones, Argentina. Conecta a developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología.',
-          },
-          {
-            question: '¿Puedo participar desde fuera de Iguazú?',
-            answer:
-              'Sí. Recibimos a personas de otras ciudades y países. Cada evento publicado indicará si es presencial, virtual o híbrido.',
-          },
-          {
-            question: '¿La membresía es gratuita?',
-            answer:
-              'Sí. La membresía es gratuita y está abierta a todos los niveles de experiencia. El registro se habilitará cuando se conecten los servicios de la comunidad.',
-          },
-          {
-            question: '¿Qué puedo aprender acá?',
-            answer:
-              'Podés explorar software, open source, inteligencia artificial, automatización, blockchain y tecnologías emergentes, y emprendimientos. La biblioteca de recursos reúne tutoriales y documentación de quienes crean las herramientas.',
-          },
-        ],
+      {
+        question: '¿Qué es IGUA.DEV?',
+        answer:
+          'IGUA.DEV es una comunidad independiente y abierta de tecnología con base en Puerto Iguazú, Misiones, Argentina. Conecta a developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología.',
+      },
+      {
+        question: '¿Puedo participar desde fuera de Iguazú?',
+        answer:
+          'Sí. Recibimos a personas de otras ciudades y países. Cada evento publicado indicará si es presencial, virtual o híbrido.',
+      },
+      {
+        question: '¿La membresía es gratuita?',
+        answer:
+          'Sí. La membresía es gratuita y está abierta a todos los niveles de experiencia. El registro se habilitará cuando se conecten los servicios de la comunidad.',
+      },
+      {
+        question: '¿Qué puedo aprender acá?',
+        answer:
+          'Podés explorar software, open source, inteligencia artificial, automatización, blockchain y tecnologías emergentes, y emprendimientos. La biblioteca de recursos reúne tutoriales y documentación de quienes crean las herramientas.',
+      },
+    ],
   });
   return (
-    <>
-      <div className="container page-content">
+    <div className={`container page-content ${styles.page}`}>
+      <header className={styles.aboutHero}>
         <PageIntro
           label={t('Nuestra historia')}
           title={page?.title || t('El talento está acá. Las oportunidades también pueden estarlo.')}
@@ -99,71 +108,64 @@ export default async function About() {
             )}
           </p>
         </PageIntro>
-        <div className="two-column">
-          <div className="prose">
-            <h2>{t('Un punto de encuentro.')}</h2>
-            <p>
-              {page?.body ||
-                t(
-                  'Somos una comunidad independiente de developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología. Queremos que una idea encuentre a su equipo, que una pregunta abra una conversación y que aprender no sea una tarea solitaria.',
-                )}
-            </p>
-            <p>
-              {t(
-                'Nuestra ciudad es parte de una región que conecta Argentina, Brasil y Paraguay. Esa cercanía nos inspira a pensar sin fronteras, con los pies en Iguazú.',
+        <div className={styles.frontier}>
+          <FrontierMap language={language} />
+          <p>
+            <MapPin size={17} aria-hidden="true" />
+            {t('Desde Puerto Iguazú, Misiones, Argentina.')}
+          </p>
+        </div>
+      </header>
+
+      <section className={styles.story} aria-labelledby="about-story">
+        <div>
+          <h2 id="about-story">{t('Un punto de encuentro.')}</h2>
+          <p className={styles.storyBody}>
+            {page?.body ||
+              t(
+                'Somos una comunidad independiente de developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología. Queremos que una idea encuentre a su equipo, que una pregunta abra una conversación y que aprender no sea una tarea solitaria.',
               )}
-            </p>
-            <h2>{t('Construir desde donde estamos.')}</h2>
+          </p>
+          <p>
+            {t(
+              'Nuestra ciudad es parte de una región que conecta Argentina, Brasil y Paraguay. Esa cercanía nos inspira a pensar sin fronteras, con los pies en Iguazú.',
+            )}
+          </p>
+        </div>
+        <div className={styles.storyNotes}>
+          <div>
+            <h3>{t('Construir desde donde estamos.')}</h3>
             <p>
               {t(
                 'No hace falta esperar a mudarse a una capital tecnológica para empezar. Queremos crear espacios para compartir conocimiento y convertir problemas reales en proyectos útiles.',
               )}
             </p>
-            <h2>{t('Una comunidad, muchos caminos.')}</h2>
+          </div>
+          <div>
+            <h3>{t('Una comunidad, muchos caminos.')}</h3>
             <p>
               {t(
                 'Nos interesa el software, el diseño, los datos, la inteligencia artificial, las tecnologías emergentes y todo lo que todavía nos queda por descubrir. Ninguna tecnología define quién puede participar.',
               )}
             </p>
           </div>
-          <aside className="info-panel">
-            <h2>{t('Lo que nos guía.')}</h2>
-            <div className="stack">
-              <p>
-                <strong>{t('Puertas abiertas.')}</strong>
-                <br />
-                {t('Empezar de cero también es empezar.')}
-              </p>
-              <p>
-                <strong>{t('Aprender haciendo.')}</strong>
-                <br />
-                {t('Preguntar, probar, equivocarse y volver a intentar.')}
-              </p>
-              <p>
-                <strong>{t('Compartir para crecer.')}</strong>
-                <br />
-                {t('El conocimiento vale más cuando circula.')}
-              </p>
-              <p>
-                <strong>{t('Respeto por las personas.')}</strong>
-                <br />
-                {t('La diversidad de experiencias nos hace mejores.')}
-              </p>
-            </div>
-          </aside>
         </div>
-        <div className="prose">
-          <h2>{t('La organización también se construye.')}</h2>
-          <p>
-            {t(
-              'Estamos en la etapa inicial. Publicaremos los perfiles de quienes organizan cuando estén confirmados y autoricen compartirlos.',
-            )}
-          </p>
-          <Link href={languagePath(language, '/join')}>
-            {t('Sumate a construir esta comunidad.')}
-          </Link>
-        </div>
-        <section className="community-faq" aria-labelledby="faq-title">
+      </section>
+
+      <section className={styles.values} aria-labelledby="about-values">
+        <h2 id="about-values">{t('Lo que nos guía.')}</h2>
+        <ul>
+          {principles.map(([title, description]) => (
+            <li key={title}>
+              <h3>{t(title)}</h3>
+              <p>{t(description)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.faq} aria-labelledby="faq-title">
+        <div>
           <h2 id="faq-title">
             {pick(language, {
               es: 'Algunas respuestas para empezar.',
@@ -171,23 +173,44 @@ export default async function About() {
               en: 'A few things worth knowing.',
             })}
           </h2>
-          {faqs.map((faq) => (
-            <details key={faq.question}>
-              <summary>{faq.question}</summary>
-              <p>{faq.answer}</p>
-            </details>
-          ))}
           <Link className="text-link" href="/recursos">
             {pick(language, {
               es: 'Explorar recursos',
               pt: 'Explorar recursos',
               en: 'Explore the resources',
             })}
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
-        </section>
-        <JsonLd data={faqEntities(language, faqs)} />
-      </div>
-      <ClosingCTA />
-    </>
+        </div>
+        <div className={styles.questions}>
+          {faqs.map((faq) => (
+            <details key={faq.question}>
+              <summary>
+                {faq.question}
+                <Plus size={20} aria-hidden="true" />
+              </summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.callout} aria-labelledby="about-organization">
+        <div>
+          <h2 id="about-organization">{t('La organización también se construye.')}</h2>
+          <p>
+            {t(
+              'Estamos en la etapa inicial. Publicaremos los perfiles de quienes organizan cuando estén confirmados y autoricen compartirlos.',
+            )}
+          </p>
+        </div>
+        <Link href="/join" className="button button-primary">
+          {t('Sumate a la comunidad')}
+          <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
+
+      <JsonLd data={faqEntities(language, faqs)} />
+    </div>
   );
 }
