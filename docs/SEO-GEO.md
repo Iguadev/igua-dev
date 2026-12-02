@@ -10,6 +10,8 @@ Implementation lives in `src/lib/seo.ts` (canonical/hreflang, Open Graph, Organi
 
 The canonical production origin is **https://www.iguazu.dev**. `/sitemap.xml`, `/robots.txt` and `/llms.txt` always emit that origin, never localhost. On Vercel, HTML canonicals fall back to the same origin when `NEXT_PUBLIC_SITE_URL` is unset. Preview deployments are `noindex`.
 
+Mi espacio, Mis cursos, Mis eventos, Mis proyectos y Mi perfil tienen su propio título y descripción en español, portugués e inglés. El campus requiere sesión y responde con `X-Robots-Tag: noindex, nofollow`. Sus metadatos usan texto general y omiten perfiles de miembros, canonicals, alternates y tarjetas sociales. Las rutas del campus quedan fuera del sitemap.
+
 After deploying this code, confirm:
 
 1. `https://www.iguazu.dev/robots.txt` lists `Sitemap: https://www.iguazu.dev/sitemap.xml` and does not mention localhost.

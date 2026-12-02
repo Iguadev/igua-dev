@@ -39,15 +39,29 @@ const es = await (
 ).text();
 assert.match(es, /<html[^>]+lang="es-AR"/);
 assert.ok(es.includes('El talento local necesita oportunidades reales.'));
-for (const path of ['/en/admin', '/en/dashboard', '/en/dashboard/profile']) {
-  const r = await fetch(new URL(path, base), { redirect: 'manual' });
-  assert.equal(r.status, 307);
-  assert.equal(new URL(r.headers.get('location'), base).pathname, '/en/login');
+const campus = [
+  '/dashboard',
+  '/dashboard/courses',
+  '/dashboard/events',
+  '/dashboard/projects',
+  '/dashboard/profile',
+];
+for (const prefix of ['', '/pt', '/en']) {
+  for (const path of campus) {
+    const r = await fetch(new URL(prefix + path, base), { redirect: 'manual' });
+    assert.equal(r.status, 307, prefix + path);
+    assert.equal(new URL(r.headers.get('location'), base).pathname, prefix + '/login');
+    assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
+  }
 }
+const admin = await fetch(new URL('/en/admin', base), { redirect: 'manual' });
+assert.equal(admin.status, 307);
+assert.equal(new URL(admin.headers.get('location'), base).pathname, '/en/login');
 const sm = await (await fetch(new URL('/sitemap.xml', base))).text();
 assert.ok(sm.includes('https://www.iguazu.dev/en/partners'));
 assert.ok(!sm.includes('localhost'));
 assert.ok(sm.includes('hreflang="en"'));
+assert.doesNotMatch(sm, /\/dashboard(?:\/|<)/);
 const llms = await (await fetch(new URL('/llms.txt', base))).text();
 assert.ok(llms.includes('https://www.iguazu.dev/en/about'));
 assert.ok(!llms.includes('localhost'));

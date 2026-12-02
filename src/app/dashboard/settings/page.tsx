@@ -1,55 +1,116 @@
-import { languagePath } from '@/lib/i18n/routing';
-import { getI18n } from '@/lib/i18n/server';
-import Link from '@/components/localized-link';
-import { requireMember } from '@/features/auth/guards';
-import { PageIntro } from '@/components/sections';
 import { ActionForm } from '@/components/action-form';
+import Link from '@/components/localized-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { CheckboxField } from '@/components/ui/field';
+import { requireMember } from '@/features/auth/guards';
 import { requestDeletion } from '@/features/members/actions';
-export default async function Settings() {
-  const { t, language } = await getI18n();
-  const member = await requireMember();
-  const { data, error } = await member.client
-    .from('member_preferences')
-    .select('deletion_requested_at')
-    .eq('member_id', member.user.id)
-    .single();
+import { getI18n } from '@/lib/i18n/server';
+import { CampusBanner } from '../campus-banner';
+import { CampusViews } from '../campus-views';
+import { ProfileEditor } from './profile-editor';
+import styles from './settings.module.css';
+
+const settingsPath = '/dashboard/settings';
+
+async function AccountSettings({ member }: { member: Awaited<ReturnType<typeof requireMember>> }) {
+  const [{ t }, { data, error }] = await Promise.all([
+    getI18n(),
+    member.client
+      .from('member_preferences')
+      .select('deletion_requested_at')
+      .eq('member_id', member.user.id)
+      .single(),
+  ]);
   if (error) throw new Error('Could not load preferences');
+
+  return (
+    <div className={styles.account}>
+      <section aria-labelledby="privacy-settings-title">
+        <Card>
+          <CardHeader>
+            <h2 className={styles.heading} id="privacy-settings-title">
+              {t('Privacidad y comunicaciones.')}
+            </h2>
+            <CardDescription>
+              {t('Elegí la visibilidad desde')}{' '}
+              <Link className={styles.profileLink} href="/dashboard/profile">
+                {t('Mi perfil')}
+              </Link>
+              {'. '}
+              <Link className={styles.profileLink} href={settingsPath}>
+                {t('Actualizá tus preferencias')}
+              </Link>
+              {' ' + t('para elegir si querés recibir novedades.')}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </section>
+      <section aria-labelledby="deletion-settings-title">
+        <Card>
+          <CardHeader>
+            <h2 className={styles.heading} id="deletion-settings-title">
+              {t('Solicitar eliminación.')}
+            </h2>
+            <CardDescription>
+              {t(
+                'Ocultamos tu perfil al registrar la solicitud. La organización debe completar la eliminación de la cuenta y sus archivos; la solicitud no la borra de inmediato.',
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {data?.deletion_requested_at ? (
+              <Alert>
+                <AlertDescription>
+                  {t(
+                    'Tu solicitud de eliminación está registrada. La organización debe procesarla.',
+                  )}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <ActionForm
+                action={requestDeletion}
+                submit={t('Solicitar eliminación de mi cuenta')}
+                className={styles.deletionForm}
+                danger
+              >
+                <CheckboxField
+                  name="confirm"
+                  required
+                  label={t(
+                    'Quiero solicitar la eliminación de mi cuenta y entiendo que la organización debe completarla.',
+                  )}
+                />
+              </ActionForm>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+    </div>
+  );
+}
+
+export default async function Settings({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+  const [{ t }, member, { tab }] = await Promise.all([getI18n(), requireMember(), searchParams]);
+  const account = tab === 'cuenta';
+
   return (
     <>
-      <PageIntro label={t('Tu cuenta')} title={t('Configuración.')} />
-      <div className="prose">
-        <h2>{t('Privacidad y comunicaciones.')}</h2>
-        <p>
-          <Link href={languagePath(language, '/dashboard/profile')}>
-            {t('Actualizá tu perfil')}
-          </Link>
-          {' ' + t('para elegir qué compartir públicamente y si querés recibir novedades.')}
-        </p>
-        <h2>{t('Solicitar eliminación.')}</h2>
-        <p>
-          {t(
-            'Ocultamos tu perfil al registrar la solicitud. La organización debe completar la eliminación de la cuenta y sus archivos; la solicitud no la borra de inmediato.',
-          )}
-        </p>
-      </div>
-      {data?.deletion_requested_at ? (
-        <div className="notice">
-          {t('Tu solicitud de eliminación está registrada. La organización debe procesarla.')}
-        </div>
-      ) : (
-        <ActionForm
-          action={requestDeletion}
-          submit={t('Solicitar eliminación de mi cuenta')}
-          danger
-        >
-          <label className="check-label">
-            <input name="confirm" type="checkbox" required />
-            {t(
-              'Quiero solicitar la eliminación de mi cuenta y entiendo que la organización debe completarla.',
-            )}
-          </label>
-        </ActionForm>
-      )}
+      <CampusBanner section="settings" title={t('Ajustes')} />
+      <CampusViews
+        label={t('Vistas de ajustes')}
+        current={account ? 'cuenta' : 'perfil'}
+        items={[
+          { id: 'perfil', label: t('Perfil'), href: settingsPath },
+          { id: 'cuenta', label: t('Cuenta'), href: `${settingsPath}?tab=cuenta` },
+        ]}
+      >
+        {account ? <AccountSettings member={member} /> : <ProfileEditor member={member} />}
+      </CampusViews>
     </>
   );
 }

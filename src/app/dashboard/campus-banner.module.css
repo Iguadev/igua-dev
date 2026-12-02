@@ -1,0 +1,137 @@
+.banner {
+  --banner-color: var(--earth);
+  --banner-text: var(--earth-ink);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: 10rem;
+  align-items: center;
+  overflow: clip;
+  margin-block-end: 1.25rem;
+  border-radius: var(--panel-radius);
+  background: var(--banner-color);
+  color: var(--banner-text);
+}
+
+.banner[data-section='overview'] {
+  min-block-size: clamp(14rem, 22vw, 18rem);
+  margin-block-end: 0;
+}
+
+.banner[data-tone='forest'] {
+  --banner-color: var(--accent);
+  --banner-text: var(--foreground);
+}
+
+.banner[data-tone='ink'] {
+  --banner-color: var(--surface);
+  --banner-text: var(--foreground);
+}
+
+.banner::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--banner-color) 31%,
+    color-mix(in srgb, var(--banner-color) 96%, transparent) 62%,
+    transparent 100%
+  );
+  content: '';
+}
+
+.media {
+  position: absolute;
+  z-index: -2;
+  inset-block: 0;
+  inset-inline: 24% 0;
+  pointer-events: none;
+}
+
+.media :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: inherit;
+}
+
+.media video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.media video[data-playing] {
+  opacity: 1;
+}
+
+.content {
+  display: grid;
+  width: min(62%, 41rem);
+  gap: 0.5rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.content h1 {
+  font-size: clamp(1.75rem, 3.4vw, 2.875rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.banner[data-section='overview'] h1 {
+  font-size: clamp(2.125rem, 4.1vw, 3.625rem);
+}
+
+.content p {
+  max-width: 44ch;
+  color: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.625rem;
+}
+
+.actions :global(.button-primary) {
+  --primary: var(--earth-ink);
+  --primary-hover: color-mix(in srgb, var(--earth-ink) 83%, var(--earth));
+  --background: var(--sand);
+  --focus: var(--earth-ink);
+  min-height: var(--control-height);
+  white-space: normal;
+}
+
+@media (max-width: 40rem) {
+  .banner::before {
+    background: linear-gradient(
+      90deg,
+      var(--banner-color) 36%,
+      color-mix(in srgb, var(--banner-color) 96%, transparent) 77%,
+      color-mix(in srgb, var(--banner-color) 30%, transparent) 100%
+    );
+  }
+
+  .content {
+    width: 80%;
+  }
+
+  .media {
+    inset-inline-start: 30%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media video {
+    transition: none;
+  }
+}

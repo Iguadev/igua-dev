@@ -1,11 +1,31 @@
+import { ArrowLeft, ArrowUpRight, Globe, LockKeyhole, Pencil, UsersRound } from 'lucide-react';
 import { languagePath } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { requireMember } from '@/features/auth/guards';
-import { PageIntro } from '@/components/sections';
-import { ActionForm, Field, TextArea } from '@/components/action-form';
+import { ActionForm } from '@/components/action-form';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge, StatusBadge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { FeedbackState } from '@/components/ui/feedback-state';
+import type { FeedbackTone } from '@/components/ui/feedback-tone';
+import { InputField, TextareaField } from '@/components/ui/field';
 import { saveProject } from '@/features/projects/actions';
 import { projectStatusLabels, projectVisibilityLabels } from '@/features/projects/labels';
 import { ProjectTeam, TeamAction } from '@/features/projects/team';
+import { CampusBanner } from '../campus-banner';
+import { CampusViews } from '../campus-views';
+import { ProjectVisibilityField } from './project-visibility-field';
+import styles from './projects.module.css';
+
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return {
+    title: { absolute: `${t('Mis proyectos')} | IGUA.DEV` },
+    description: t('Administrá tus proyectos y colaboraciones en IGUA.DEV.'),
+  };
+}
+
 async function ProjectForm({
   project,
 }: {
@@ -24,49 +44,67 @@ async function ProjectForm({
     <ActionForm
       action={saveProject}
       submit={project ? t('Guardar y reenviar a revisión') : t('Enviar proyecto a revisión')}
+      className={styles.projectForm}
+      preserveDraftOnError
     >
       {project && <input type="hidden" name="id" value={project.id} />}
-      <Field
-        name="title"
-        label={t('Nombre del proyecto')}
-        defaultValue={project?.title}
-        required
-        minLength={3}
-        maxLength={100}
-      />
-      <TextArea
-        name="description"
-        label={t('Qué hace y qué estás construyendo')}
-        defaultValue={project?.description}
-        required
-        minLength={30}
-        maxLength={5000}
-      />
-      <Field
-        name="technologies"
-        label={t('Tecnologías, separadas por comas')}
-        defaultValue={project?.project_technologies.map((t) => t.name).join(', ')}
-        maxLength={300}
-      />
-      <Field
-        name="github_url"
-        label={t('Repositorio (opcional)')}
-        type="url"
-        defaultValue={project?.github_url || ''}
-      />
-      <Field
-        name="demo_url"
-        label={t('Demo (opcional)')}
-        type="url"
-        defaultValue={project?.demo_url || ''}
-      />
-      <div>
-        <label htmlFor="visibility">{t('Visibilidad')}</label>
-        <select name="visibility" id="visibility" defaultValue={project?.visibility || 'private'}>
-          <option value="private">{t('Privado, para el equipo y moderación')}</option>
-          <option value="public">{t('Público después de la aprobación')}</option>
-        </select>
-      </div>
+      <fieldset className={styles.fieldGroup}>
+        <legend>{t('Datos del proyecto')}</legend>
+        <InputField
+          name="title"
+          label={t('Nombre del proyecto')}
+          defaultValue={project?.title}
+          required
+          minLength={3}
+          maxLength={100}
+        />
+        <TextareaField
+          name="description"
+          label={t('Qué hace y qué estás construyendo')}
+          help={t('Al menos 30 caracteres.')}
+          defaultValue={project?.description}
+          required
+          minLength={30}
+          maxLength={5000}
+          rows={5}
+        />
+        <InputField
+          name="technologies"
+          label={t('Tecnologías, separadas por comas')}
+          help={t('Usá hasta 15 tecnologías, de hasta 40 caracteres cada una.')}
+          defaultValue={project?.project_technologies.map(({ name }) => name).join(', ')}
+          maxLength={300}
+        />
+      </fieldset>
+      <fieldset className={styles.fieldGroup}>
+        <legend>{t('Enlaces')}</legend>
+        <div className={styles.formLinks}>
+          <InputField
+            name="github_url"
+            label={t('Repositorio (opcional)')}
+            type="url"
+            defaultValue={project?.github_url || ''}
+          />
+          <InputField
+            name="demo_url"
+            label={t('Demo (opcional)')}
+            type="url"
+            defaultValue={project?.demo_url || ''}
+          />
+        </div>
+      </fieldset>
+      <fieldset className={styles.fieldGroup}>
+        <legend>{t('Publicación')}</legend>
+        <ProjectVisibilityField
+          name="visibility"
+          label={t('Visibilidad')}
+          defaultValue={project?.visibility || 'private'}
+          options={[
+            { value: 'private', label: t('Privado, para el equipo y moderación') },
+            { value: 'public', label: t('Público después de la aprobación') },
+          ]}
+        />
+      </fieldset>
     </ActionForm>
   );
 }
@@ -81,10 +119,131 @@ type ProjectSummary = {
   rejection_reason: string | null;
 };
 
+const projectStatusTones = {
+  pending: 'warning',
+  published: 'success',
+  rejected: 'destructive',
+  draft: 'neutral',
+} satisfies Record<ProjectSummary['status'], FeedbackTone>;
+
+async function ProjectList({
+  projects,
+  memberId,
+  dashboard,
+  share,
+}: {
+  projects: ProjectSummary[];
+  memberId: string;
+  dashboard: string;
+  share?: string;
+}) {
+  const { t, language } = await getI18n();
+
+  return (
+    <section id="lista-proyectos" tabIndex={-1} aria-labelledby="project-list-title">
+      <h2 className="sr-only" id="project-list-title">
+        {t('Mis proyectos')}
+      </h2>
+      {projects.length ? (
+        <ul className={styles.projectList} role="list">
+          {projects.map((entry) => {
+            const owned = entry.owner_id === memberId;
+            const publicProject = entry.visibility === 'public';
+            const titleId = `project-title-${entry.id}`;
+
+            return (
+              <li key={entry.id}>
+                <Card className={styles.projectCard}>
+                  <CardHeader>
+                    <CardTitle id={titleId}>{entry.title}</CardTitle>
+                    <div className={styles.metadata}>
+                      <StatusBadge tone={projectStatusTones[entry.status]}>
+                        {t(projectStatusLabels[entry.status])}
+                      </StatusBadge>
+                      <Badge variant="outline">
+                        {publicProject ? (
+                          <Globe aria-hidden="true" />
+                        ) : (
+                          <LockKeyhole aria-hidden="true" />
+                        )}
+                        {t(projectVisibilityLabels[entry.visibility])}
+                      </Badge>
+                      <Badge variant="outline">{owned ? t('Responsable') : t('Integrante')}</Badge>
+                    </div>
+                  </CardHeader>
+                  {entry.rejection_reason && (
+                    <CardContent>
+                      <dl className={styles.reviewNote}>
+                        <dt>{t('Motivo del rechazo')}</dt>
+                        <dd>{entry.rejection_reason}</dd>
+                      </dl>
+                    </CardContent>
+                  )}
+                  <CardFooter className={styles.projectActions}>
+                    {owned && (
+                      <Button variant="secondary" size="sm" asChild>
+                        <a
+                          href={`${dashboard}?edit=${entry.id}#proyecto`}
+                          aria-describedby={titleId}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                          {t('Editar')}
+                        </a>
+                      </Button>
+                    )}
+                    <Button variant={owned ? 'outline' : 'secondary'} size="sm" asChild>
+                      <a
+                        href={`${dashboard}?equipo=${entry.id}#proyecto`}
+                        aria-describedby={titleId}
+                      >
+                        <UsersRound size={16} aria-hidden="true" />
+                        {t('Ver equipo')}
+                      </a>
+                    </Button>
+                    {entry.status === 'published' && publicProject && (
+                      <Button variant="outline" size="sm" asChild>
+                        <a
+                          href={languagePath(language, `/projects/${entry.slug}`)}
+                          aria-describedby={titleId}
+                        >
+                          {t('Ver proyecto')}
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                        </a>
+                      </Button>
+                    )}
+                  </CardFooter>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <FeedbackState
+          variant="empty"
+          title={t('Todavía no tenés proyectos.')}
+          description={t('Compartí tu trabajo o sumate a un proyecto con una invitación.')}
+          action={
+            share && (
+              <Button asChild>
+                <a href={share}>{t('Compartir un proyecto')}</a>
+              </Button>
+            )
+          }
+          className={styles.empty}
+        />
+      )}
+    </section>
+  );
+}
+
 export default async function MyProjects({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string; equipo?: string }>;
+  searchParams: Promise<{
+    tab?: string | string[];
+    edit?: string | string[];
+    equipo?: string | string[];
+  }>;
 }) {
   const [{ t, language }, member, query] = await Promise.all([
     getI18n(),
@@ -126,116 +285,148 @@ export default async function MyProjects({
   if (details?.error) throw new Error('Could not load project');
   const project = details?.data ?? undefined;
   const dashboard = languagePath(language, '/dashboard/projects');
+  const share = `${dashboard}?tab=compartir`;
+  const sharing = Boolean(editing) || (query.equipo === undefined && query.tab === 'compartir');
+  const onboarded = member.profile?.onboarded;
 
   return (
     <>
-      <PageIntro label={t('Construí en voz alta')} title={t('Mis proyectos.')}>
-        <p>
-          {t(
-            'Mostrá tu trabajo y encontrá oportunidades para colaborar. Cada edición vuelve a revisión antes de publicarse.',
-          )}
-        </p>
-      </PageIntro>
-      {!member.profile?.onboarded ? (
-        <div className="notice">
-          <a href={languagePath(language, '/dashboard/profile')}>{t('Completá tu perfil')}</a>
-          {' ' + t('antes de enviar un proyecto.')}
-        </div>
-      ) : null}
-      {invitations.length > 0 && (
-        <section className="stack">
-          <h2 className="section-title">{t('Invitaciones a proyectos')}</h2>
-          {invitations.map((invitation) => (
-            <article className="info-panel stack" key={invitation.project_id}>
-              <h3>{invitation.title}</h3>
-              <div className="tags">
-                <TeamAction
-                  project={invitation.project_id}
-                  operation="accept"
-                  submit={t('Aceptar invitación')}
-                />
-                <TeamAction
-                  project={invitation.project_id}
-                  operation="decline"
-                  submit={t('Rechazar invitación')}
-                />
+      <CampusBanner
+        section="projects"
+        title={t('Mis proyectos.')}
+        description={t(
+          'Mostrá tu trabajo y encontrá oportunidades para colaborar. Cada edición vuelve a revisión antes de publicarse.',
+        )}
+      />
+      <CampusViews
+        label={t('Vistas de proyectos')}
+        current={sharing ? 'compartir' : 'proyectos'}
+        items={[
+          { id: 'proyectos', label: t('Mis proyectos'), href: dashboard },
+          { id: 'compartir', label: t('Compartir un proyecto'), href: share },
+        ]}
+        legacy={
+          !sharing && query.equipo === undefined && query.edit === undefined
+            ? { hash: '#proyecto', href: `${share}#proyecto` }
+            : undefined
+        }
+      >
+        {!onboarded && (
+          <Alert id={sharing ? 'proyecto' : undefined}>
+            <AlertDescription>
+              <a href={languagePath(language, '/dashboard/profile')}>{t('Completá tu perfil')}</a>
+              {' ' + t('antes de enviar un proyecto.')}
+            </AlertDescription>
+          </Alert>
+        )}
+        {sharing ? (
+          onboarded && (
+            <section
+              id="proyecto"
+              className={styles.formSection}
+              tabIndex={-1}
+              aria-labelledby="project-form-title"
+            >
+              <div className={styles.sectionHeading}>
+                <h2 id="project-form-title">
+                  {editing ? t('Editar proyecto') : t('Compartí un proyecto')}
+                </h2>
+                {editing && (
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={share}>{t('Compartir un proyecto')}</a>
+                  </Button>
+                )}
               </div>
-            </article>
-          ))}
-        </section>
-      )}
-      {projects.length > 0 && (
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t('Proyecto')}</th>
-                <th>{t('Estado')}</th>
-                <th>{t('Acción')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {projects.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <strong>{p.title}</strong>
-                    <div>{p.owner_id === member.user.id ? t('Responsable') : t('Integrante')}</div>
-                  </td>
-                  <td>
-                    {t(projectStatusLabels[p.status])} / {t(projectVisibilityLabels[p.visibility])}
-                    {p.rejection_reason && <p>{p.rejection_reason}</p>}
-                  </td>
-                  <td>
-                    <div className="tags">
-                      {p.owner_id === member.user.id && (
-                        <a href={`${dashboard}?edit=${p.id}#proyecto`}>{t('Editar')}</a>
-                      )}
-                      <a href={`${dashboard}?equipo=${p.id}#proyecto`}>{t('Ver equipo')}</a>
-                      {p.status === 'published' && p.visibility === 'public' && (
-                        <a href={languagePath(language, `/projects/${p.slug}`)}>
-                          {t('Ver proyecto')}
+              <Card>
+                <CardContent>
+                  <ProjectForm key={editing?.id || 'new'} project={editing ? project : undefined} />
+                </CardContent>
+              </Card>
+            </section>
+          )
+        ) : (
+          <>
+            {team && project && (
+              <section
+                id="proyecto"
+                className={styles.section}
+                tabIndex={-1}
+                aria-labelledby="project-team-title"
+              >
+                <div className={styles.sectionHeading}>
+                  <h2 id="project-team-title">{team.title}</h2>
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={`${dashboard}#lista-proyectos`}>
+                      <ArrowLeft size={16} aria-hidden="true" />
+                      {t('Volver a mis proyectos')}
+                    </a>
+                  </Button>
+                </div>
+                <p className={styles.description}>{project.description}</p>
+                {(project.github_url || project.demo_url) && (
+                  <div className={styles.projectActions}>
+                    {project.github_url && (
+                      <Button variant="outline" size="sm" asChild>
+                        <a href={project.github_url} target="_blank" rel="noopener noreferrer">
+                          {t('Repositorio')}
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                          <span className="sr-only">{' ' + t('Abre en una pestaña nueva.')}</span>
                         </a>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {team && project && (
-        <div id="proyecto" className="stack">
-          <h2 className="section-title">{team.title}</h2>
-          <p style={{ whiteSpace: 'pre-line' }}>{project.description}</p>
-          <div className="tags">
-            {project.github_url && (
-              <a href={project.github_url} target="_blank" rel="noopener noreferrer">
-                {t('Repositorio ↗')}
-              </a>
+                      </Button>
+                    )}
+                    {project.demo_url && (
+                      <Button variant="outline" size="sm" asChild>
+                        <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
+                          {t('Demo')}
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                          <span className="sr-only">{' ' + t('Abre en una pestaña nueva.')}</span>
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <ProjectTeam project={team.id} owner={team.owner_id} />
+              </section>
             )}
-            {project.demo_url && (
-              <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
-                {t('Demo ↗')}
-              </a>
+            {invitations.length > 0 && (
+              <section className={styles.section} aria-labelledby="project-invitations-title">
+                <div className={styles.sectionHeading}>
+                  <h2 id="project-invitations-title">{t('Invitaciones a proyectos')}</h2>
+                </div>
+                <ul className={styles.projectList} role="list">
+                  {invitations.map((invitation) => (
+                    <li key={invitation.project_id}>
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>{invitation.title}</CardTitle>
+                        </CardHeader>
+                        <CardFooter className={styles.projectActions}>
+                          <TeamAction
+                            project={invitation.project_id}
+                            operation="accept"
+                            submit={t('Aceptar invitación')}
+                          />
+                          <TeamAction
+                            project={invitation.project_id}
+                            operation="decline"
+                            submit={t('Rechazar invitación')}
+                          />
+                        </CardFooter>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </div>
-          <ProjectTeam project={team.id} owner={team.owner_id} />
-        </div>
-      )}
-      {member.profile?.onboarded && (
-        <section id={team ? undefined : 'proyecto'}>
-          <h2 className="section-title">
-            {editing ? t('Editar proyecto') : t('Compartí un proyecto')}
-          </h2>
-          {editing && (
-            <p>
-              <a href={`${dashboard}#proyecto`}>{t('Compartí un proyecto')}</a>
-            </p>
-          )}
-          <ProjectForm key={editing?.id || 'new'} project={editing ? project : undefined} />
-        </section>
-      )}
+            <ProjectList
+              projects={projects}
+              memberId={member.user.id}
+              dashboard={dashboard}
+              share={onboarded ? share : undefined}
+            />
+          </>
+        )}
+      </CampusViews>
     </>
   );
 }

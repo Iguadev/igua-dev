@@ -1,0 +1,14 @@
+.legalLink {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.legalLink:hover {
+  color: var(--primary);
+}
+
+.action:global(.button) {
+  width: 100%;
+  white-space: normal;
+}

@@ -3,6 +3,7 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 import { prefixedLanguages } from './src/lib/i18n/routing';
 const config: NextConfig = {
   poweredByHeader: false,
+  devIndicators: { position: 'bottom-right' },
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
   images: {
     remotePatterns: process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -38,6 +39,10 @@ const config: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: `/:language(${prefixedLanguages.join('|')})?/dashboard/:path*`,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
       {
         source: '/:path*',
         headers: [
