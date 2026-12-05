@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { useI18n } from '@/components/i18n/provider';
+import { CampusLinkStatus } from '@/components/campus-link-status';
 import Link from '@/components/localized-link';
 import styles from './campus-views.module.css';
 
@@ -59,7 +58,7 @@ export function CampusViews({
             aria-current={current === id ? 'page' : undefined}
           >
             {label}
-            <ViewStatus />
+            <CampusLinkStatus />
           </Link>
         ))}
       </nav>
@@ -84,17 +83,6 @@ export function CampusViews({
         </AnimatePresence>
       </div>
     </div>
-  );
-}
-
-function ViewStatus() {
-  const { pending } = useLinkStatus();
-  const { t } = useI18n();
-
-  return (
-    <span role="status" className="sr-only" data-pending={pending || undefined}>
-      {pending ? t('Cargando vista…') : ''}
-    </span>
   );
 }
 

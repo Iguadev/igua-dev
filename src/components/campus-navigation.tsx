@@ -24,6 +24,7 @@ import { markCampusNotificationsRead, type CampusNotification } from '@/lib/camp
 import { formatInitialWalletBalances } from '@/lib/campus-wallet';
 import { languagePath, languages, languageTags } from '@/lib/i18n/routing';
 import { Wordmark } from './brand';
+import { CampusLinkStatus } from './campus-link-status';
 import { CampusNotificationsPopover } from './campus-notifications-popover';
 import { useI18n } from './i18n/provider';
 import Link from './localized-link';
@@ -94,6 +95,7 @@ function SidebarSections({
             <li key={href}>
               <Link
                 href={href}
+                prefetch={active !== segment}
                 aria-current={active === segment ? 'page' : undefined}
                 onNavigate={onNavigate}
                 className={styles.navLink}
@@ -109,6 +111,7 @@ function SidebarSections({
                     </span>
                   </Badge>
                 )}
+                <CampusLinkStatus />
               </Link>
             </li>
           ))}
