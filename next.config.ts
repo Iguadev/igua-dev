@@ -63,6 +63,14 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        source: '/video/hero-:size(desktop|mobile)-v:version(\\d+)\\.mp4',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source: '/:asset(video/hero-poster\\.jpg|campus/overview\\.mp4)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+      },
+      {
         source: `/:language(${prefixedLanguages.join('|')})?/dashboard/:path*`,
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
