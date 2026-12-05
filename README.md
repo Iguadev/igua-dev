@@ -1,151 +1,129 @@
-# IGUA.DEV
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/wordmark-reverse.svg" />
+    <img src="public/brand/wordmark.svg" alt="IGUA.DEV" width="280" />
+  </picture>
+</h1>
 
-**El futuro también se construye desde acá.**
+<p align="center"><strong>El futuro también se construye desde acá.</strong></p>
 
-Comunidad independiente y abierta de tecnología con base en **Puerto Iguazú, Misiones, Argentina**. Conecta a developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología, con los pies en la Triple Frontera y la mirada en el mundo.
+<p align="center">
+  Comunidad independiente de tecnología de Puerto Iguazú, Misiones, Argentina.
+</p>
 
-Sitio público: **[https://www.iguazu.dev](https://www.iguazu.dev/)**. Español argentino (URLs sin prefijo), portugués de Brasil (`/pt`) e inglés (`/en`). Membresía gratuita. Sin actividad, personas, alianzas, testimonios ni métricas inventadas: si algo no está confirmado, la interfaz lo dice.
+<p align="center">
+  <a href="https://www.iguazu.dev/">Español</a> ·
+  <a href="https://www.iguazu.dev/pt">Português</a> ·
+  <a href="https://www.iguazu.dev/en">English</a>
+</p>
 
-> El origen canónico de producción es `https://www.iguazu.dev`. Registro, OAuth, email y administración se habilitan cuando hay un proyecto de Supabase propio de IGUA.DEV.
+IGUA.DEV conecta a personas que desarrollan, diseñan, estudian, emprenden o quieren aprender sobre tecnología en la Triple Frontera. La membresía es gratuita.
+
+[Recorridos](#recorridos) · [Arranque local](#arranque-local) · [Cómo contribuir](#cómo-contribuir) · [Documentación](#documentación)
+
+## Recorridos
+
+### Sitio público
+
+Encontrá eventos, programas, proyectos de la comunidad y una biblioteca de recursos.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/sitio-publico-estatico.webp" />
+  <img src="docs/media/sitio-publico.webp" alt="Recorrido por el sitio público de IGUA.DEV, desde el inicio hasta las páginas de eventos y recursos" width="960" height="540" />
+</picture>
+
+### Mi espacio
+
+El área para miembros reúne el perfil, los cursos, las inscripciones a eventos y los proyectos. La grabación usa una cuenta de demostración en un entorno local.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mi-espacio-estatico.webp" />
+  <img src="docs/media/mi-espacio.webp" alt="Recorrido por Mi espacio, con el resumen del campus y la navegación por cursos, eventos y proyectos" width="960" height="540" />
+</picture>
 
 ## Qué incluye
 
-| Área | Qué hace |
-| --- | --- |
-| Sitio público | Inicio, nosotros, eventos, programas, proyectos, comunidad, reglamento, recursos, alianzas, registro y privacidad |
-| Miembros | Onboarding, perfil opt-in, preferencias, avatar, proyectos propios, inscripciones |
-| Eventos | Ciclo de vida, cupos atómicos, lista de espera FIFO, cancelación, speakers, portadas, recap y export CSV |
-| Administración | Eventos, sedes, miembros, moderación de proyectos, aliados, copy editorial y pedidos de baja |
-| Descubrimiento | Metadata localizada, hreflang, sitemap, robots, JSON-LD, imágenes sociales y `/llms.txt` |
+| Área           | Qué podés hacer                                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Sitio público  | Explorar la comunidad, el calendario, los programas, los proyectos publicados, la biblioteca y las alianzas.                |
+| Mi espacio     | Completar tu perfil, elegir su visibilidad, consultar cursos e inscripciones, y administrar tus proyectos y colaboraciones. |
+| Organización   | Administrar eventos y sedes, exportar inscripciones, moderar proyectos y gestionar integrantes.                             |
+| Descubrimiento | Consultar páginas localizadas con sitemap, metadatos, `hreflang`, datos estructurados e imágenes sociales.                  |
 
-Los cuatro programas (software, IA, tecnologías emergentes, emprendimiento) se muestran como **en preparación** hasta que existan actividades confirmadas.
-
-## Stack
-
-- **App:** Next.js 16 (App Router), React 19, TypeScript estricto, Tailwind CSS 4
-- **Datos:** PostgreSQL + Supabase Auth/Storage, RLS, funciones en schema `private`
-- **Email:** cola durable + Resend (idempotente)
-- **Observabilidad:** Sentry (opcional), Vercel Analytics solo en Vercel
-- **Tests:** Vitest + PGlite (RLS), PostgreSQL nativo para concurrencia, Playwright para el preview de lanzamiento
-
-## Requisitos
-
-- Node.js **22.12+** y npm
-- Docker Desktop solo si querés el stack local completo de Supabase
-- Puerto loopback libre para `npm run test:concurrency` (55439)
+Los programas de software, IA, tecnologías emergentes y emprendimiento se muestran en preparación hasta que haya actividades confirmadas. Las vistas vacías reflejan los datos disponibles.
 
 ## Arranque local
+
+Necesitás **Node.js 22.12 o superior** y **npm**. Ejecutá estos comandos en la raíz del repositorio.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abrí [http://localhost:3000](http://localhost:3000). **Sin variables de entorno** el sitio es un preview de lectura: estados vacíos honestos, botones de registro que explican que el acceso no está habilitado, y las rutas protegidas redirigen a login. No hay membresía en `localStorage`, mensajes de éxito fingidos ni autenticación demo.
+Abrí [localhost:3000](http://localhost:3000). Sin variables de entorno, vas a tener un sitio público de solo lectura. Las rutas de miembros y administración redirigen al ingreso.
 
-Para habilitar integraciones:
+Para trabajar en Mi espacio, copiá [`.env.example`](.env.example) a `.env.local` y configurá un Supabase local descartable. La guía explica cómo levantarlo, qué variables usar y cuándo hace falta un entorno de prueba de Pollar. [Desarrollo local](docs/DEVELOPMENT.md)
+
+Para probar el comportamiento de producción en tu equipo, compilá y serví el build.
 
 ```sh
-cp .env.example .env.local
+npm run build
+npm start
 ```
 
-Configurá un proyecto de Supabase **exclusivo de IGUA.DEV**. No reutilices otro proyecto conectado. Después de cambiar variables `NEXT_PUBLIC_*`, reconstruí. Guía: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+El build usa webpack y descarga la fuente Permanent Marker desde Google Fonts.
 
-## Scripts
+### Verificación
 
-| Comando | Uso |
-| --- | --- |
-| `npm run dev` | Preview con Turbopack en `0.0.0.0:3000` |
-| `npm run build` | Build de producción (webpack; ver nota abajo) |
-| `npm start` | Servir el build |
-| `npm run typecheck` | TypeScript estricto |
-| `npm test` | Validación + políticas PostgreSQL en PGlite |
-| `npm run test:concurrency` | 24 sesiones reales contra PostgreSQL nativo temporal |
-| `npm run test:e2e` | Playwright (instalar browsers; preview sin configurar) |
-| `npm run format` | Prettier |
-| `npx supabase migration new <nombre>` | Nueva migración (revisá la ayuda del CLI v3 antes) |
+| Comando                                                         | Qué verifica                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`                                             | Tipos de TypeScript.                                                                                               |
+| `npm test`                                                      | Validaciones, lógica de dominio y políticas de PostgreSQL con PGlite.                                              |
+| `npm run build`                                                 | Compilación de producción con webpack.                                                                             |
+| `npm run test:concurrency`                                      | Concurrencia de inscripciones con PostgreSQL nativo en el puerto local 55439.                                      |
+| `npm run test:e2e`                                              | Recorridos públicos y redirecciones del preview con Playwright. Ejecutá `npx playwright install chromium` una vez. |
+| `node scripts/check-i18n.mjs` y `node scripts/check-launch.mjs` | Contratos de idiomas y rutas HTTP contra el preview local en ejecución.                                            |
 
-El build usa webpack porque el worker interno de Turbopack no pudo bindear su puerto en el entorno de autoría. `next dev` sí usa Turbopack.
+Los recorridos autenticados requieren la configuración y los datos de un entorno de prueba. [Desarrollo local](docs/DEVELOPMENT.md)
 
-`npm test` no demuestra transacciones concurrentes reales: para eso existe `test:concurrency`, con datos de fixture descartables. Nunca uses credenciales de un servicio hosteado en esos tests.
+## Arquitectura
 
-## Variables de entorno
+La app usa **Next.js 16 App Router**, **React 19**, **TypeScript** y **Tailwind CSS 4**. Supabase provee PostgreSQL, Auth y Storage. Pollar participa del ingreso cuando está configurado. El envío de correo con Resend y la observabilidad con Sentry son integraciones opcionales.
 
-Definidas en `.env.example`. Nada de esto va al cliente salvo las claves `NEXT_PUBLIC_*`.
+| Ubicación                            | Responsabilidad                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| [`src/app/`](src/app/)               | Rutas públicas y privadas, incluido [`/dashboard`](src/app/dashboard/). |
+| [`src/features/`](src/features/)     | Mutaciones, autorización y lógica de dominio.                           |
+| [`src/components/`](src/components/) | Componentes de interfaz.                                                |
+| [`src/lib/`](src/lib/)               | Datos, traducciones, SEO y configuración.                               |
+| [`supabase/`](supabase/)             | Migraciones, políticas de acceso y datos iniciales.                     |
+| [`tests/`](tests/)                   | Pruebas de aplicación, base y navegación.                               |
 
-| Variable | Rol |
-| --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Origen canónico. Local: `http://localhost:3000`. Producción: `https://www.iguazu.dev` |
-| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cliente público. Si faltan, preview de solo lectura |
-| `SUPABASE_SECRET_KEY` | Servidor: consultas anónimas de alianzas, rate limits, outbox. No bypass de autorización de miembros |
-| `RATE_LIMIT_SECRET` | ≥32 caracteres; hashea buckets de rate limit |
-| `RESEND_API_KEY` / `RESEND_FROM` | Entrega de la cola. Sin clave, no se envía mail real |
-| `CRON_SECRET` | Bearer obligatorio en `/api/jobs/email` |
-| `NEXT_PUBLIC_SENTRY_DSN` y `SENTRY_*` | Observabilidad opcional |
+Cada Server Action verifica identidad y permisos. Las políticas de acceso por fila de PostgreSQL (RLS) aplican un segundo control. Las inscripciones bloquean la fila del evento antes de ajustar cupos y promueven la lista de espera en orden de llegada. [Arquitectura](docs/ARCHITECTURE.md)
 
-## Arquitectura (mapa corto)
+El español argentino es el idioma fuente. Portugués e inglés usan `/pt` y `/en`. El contenido de la comunidad conserva su idioma original. [Idiomas y SEO](docs/SEO-GEO.md)
 
-```
-src/app/                 rutas App Router (páginas, sitemap, robots, llms.txt, OG)
-src/features/*/actions.ts  mutaciones de dominio (auth, members, events, projects, partners, admin)
-src/lib/                 datos, i18n, SEO, Supabase, env
-src/components/          UI; interactividad acotada (nav, forms, motion)
-supabase/                migraciones y seed vacío de actividad ficticia
-```
+## Cómo contribuir
 
-- Server Components por defecto. Client Components solo donde hace falta el browser.
-- Cada Server Action autentica y autoriza. RLS es un segundo límite. Roles salen de `member_roles`, no de `user_metadata`.
-- Inscripción y cancelación: `FOR UPDATE` sobre el evento, después se cuenta y se escribe.
-- SQL privilegiado en `private` con `search_path` vacío y wrappers `SECURITY INVOKER`.
+Podés reportar un problema, proponer una mejora o abrir un PR. La guía detalla el flujo de trabajo, las verificaciones por tipo de cambio y las convenciones para interfaz, traducciones y datos.
 
-Detalle: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Declaración obligatoria de IA.** En cada PR, indicá si usaste Codex u otra herramienta de IA, en qué partes intervino y qué verificaste personalmente. Si trabajaste sin asistencia de IA, indicá «Sin IA».
 
-## Idiomas
-
-El español es el idioma fuente. `src/lib/i18n/pt.json` y `en.json` cubren el servidor; `*-ui.json` cubre el cliente. El proxy toma el idioma de la URL (`x-igua-language`). El contenido escrito por la comunidad (eventos, proyectos) se deja en el idioma original, con un aviso en `/pt` y `/en`.
-
-El switch de idioma conserva ruta, query y fragment. Enlaces internos respetan el idioma activo.
-
-## SEO y AEO
-
-- Canonical + `hreflang` (`es-AR`, `pt-BR`, `en`, `x-default` → español)
-- Sitemap trilingüe de páginas públicas, eventos y proyectos publicados
-- `robots.txt` bloquea `/login`, `/dashboard`, `/admin`, `/api`, `/auth` en los tres idiomas
-- JSON-LD: Organization, WebSite + SearchAction de la biblioteca, WebPage, breadcrumbs, FAQ, Event, CreativeWork, ItemList
-- Preguntas visibles en `/about` (misma fuente que FAQPage)
-- `/llms.txt` con hechos y enlaces públicos, sin métricas ni gente inventada
-- Vistas filtradas (`q`, `tema`) y áreas privadas: `noindex`
-- Imágenes sociales localizadas en `/social/{es,pt,en}`
-
-Esto mejora crawlability y respuestas factuales. **No garantiza** ranking ni inclusión en resúmenes de IA. El sitemap a enviar es `https://www.iguazu.dev/sitemap.xml`. Documentación: [docs/SEO-GEO.md](docs/SEO-GEO.md).
-
-## Seguridad (no negociable)
-
-- Secretos solo en entorno, nunca en código de cliente ni archivos trackeados
-- Buckets de avatares y portadas privados; MIME allowlist; SVG/HTML de usuarias rechazados
-- Rate limits persistentes; en Vercel solo se confía el IP que pisa la plataforma
-- Baja de cuenta: pedido + operación administrativa (archivos, sesiones, auth), no borrado instantáneo disfrazado
-- No tocar un proyecto de Supabase que no sea de IGUA.DEV
-
-## Deploy
-
-Dominio canónico: `www.iguazu.dev` (el apex `iguazu.dev` redirige con 308). En Vercel, Node ≥22.12, `NEXT_PUBLIC_SITE_URL=https://www.iguazu.dev` en Production, variables distintas para preview, primer admin por consola SQL de confianza. Cron cada 10 minutos contra `/api/jobs/email`. Checklist: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+[Leé la guía de contribución](CONTRIBUTING.md).
 
 ## Documentación
 
-| Doc | Contenido |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Contrato para agentes y convenciones del repo |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Límites de runtime, RLS, inscripciones, email |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Preview, Supabase local, comandos de verificación |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Proveedores, admin bootstrap, cron, bajas |
-| [docs/SEO-GEO.md](docs/SEO-GEO.md) | i18n, SEO, AEO, llms.txt |
-| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Qué se verificó y qué falta para un lanzamiento público |
-| [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Fundamentos visuales, componentes y galería local |
-| [docs/PLAN.md](docs/PLAN.md) | Plan original e investigación regional |
+| Guía                                       | Contenido                                                  |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| [Contribuir](CONTRIBUTING.md)              | Ramas, commits, PR, pruebas y declaración de IA.           |
+| [Desarrollo local](docs/DEVELOPMENT.md)    | Preview, Supabase local y verificaciones.                  |
+| [Mi espacio](docs/CAMPUS.md)               | Rutas privadas, fuentes de datos y pruebas de navegación.  |
+| [Arquitectura](docs/ARCHITECTURE.md)       | Sesiones, permisos, cupos y correo.                        |
+| [Sistema de diseño](docs/DESIGN-SYSTEM.md) | Componentes, fundamentos visuales y galería local.         |
+| [Idiomas y SEO](docs/SEO-GEO.md)           | Traducciones, rutas localizadas, indexación y `/llms.txt`. |
+| [Despliegue](docs/DEPLOYMENT.md)           | Variables, proveedores y verificaciones de producción.     |
+| [Convenciones para agentes](AGENTS.md)     | Reglas de implementación y verificación del repo.          |
+| [Plan del proyecto](docs/PLAN.md)          | Alcance original e investigación regional.                 |
 
-Para agregar o editar la biblioteca: `src/features/resources/catalog.ts`. Verificá el destino y actualizá la fecha de revisión en la ruta. Los enlaces no son alianzas.
-
-## Contribuir
-
-Copy pública: español argentino, voseo natural, acentos y el tagline intactos. No completes vacíos con gente, eventos o números de muestra. Después de un cambio no trivial: `npm run typecheck`, `npm test` y `npm run build`. Si tocás cupos o locks: `npm run test:concurrency`.
+La biblioteca se mantiene en [`src/features/resources/catalog.ts`](src/features/resources/catalog.ts). Al editar un recurso, verificá su destino y actualizá la fecha de revisión.
