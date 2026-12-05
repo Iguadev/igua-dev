@@ -1,6 +1,6 @@
 'use server';
 import { z } from 'zod';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getI18n } from '@/lib/i18n/server';
 import { languagePath } from '@/lib/i18n/routing';
@@ -37,6 +37,7 @@ export async function saveEvent(_state: FormState, form: FormData): Promise<Form
       message:
         'No pudimos guardar el evento. Revisá que el slug sea único y la capacidad no sea menor a las inscripciones confirmadas.',
     };
+  updateTag('public-event');
   revalidatePath('/events');
   revalidatePath('/admin/events');
   redirect(
@@ -161,6 +162,9 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
       .upsert(parsed.data, { onConflict: 'program_id,event_id' }));
   } else return { message: 'Acción no disponible.' };
   if (error) return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+  if (action === 'partner' || action === 'content' || action === 'program') {
+    updateTag(`public-${action}`);
+  }
   revalidatePath('/', 'layout');
   return { ok: true, message: 'Cambio guardado.' };
 }
@@ -199,6 +203,7 @@ export async function uploadEventCover(_state: FormState, form: FormData): Promi
     return {
       message: 'Se guardó el archivo, pero no se pudo asociar al evento. Intentá nuevamente.',
     };
+  updateTag('public-event');
   revalidatePath('/events');
   return { ok: true, message: 'Portada guardada.' };
 }
