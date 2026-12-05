@@ -27,7 +27,7 @@ Use the CLI's local reset workflow only on a disposable local stack; it recreate
 - `npm test`: schemas, redirect safety, CSV injection, plus the real migration applied to PGlite with lightweight mocks of Supabase-managed auth/storage schemas. Exercises PostgreSQL policies and functions, not an imitation of application logic.
 - `npm run test:concurrency`: independent native PostgreSQL, real multi-session row-lock contention. Uses a temporary directory and loopback port 55439; cleans its database on shutdown. Does not need Docker or hosted credentials.
 - `npm run build`: production build with webpack.
-- `node scripts/check-launch.mjs`: HTTP contract checks against the running unconfigured preview.
+- `node scripts/check-launch.mjs`: HTTP and cache contract checks against the unconfigured production build served with `npm start`.
 - `npm run test:e2e`: authored Playwright launch tests for desktop and phone. Install browsers first (`npx playwright install`); the authoring session used its supported browser tool for UI checks rather than this runner.
 
 Never describe PGlite's queued calls as proof of real concurrent transactions. The separate native test exists for that reason. Never describe the launch E2E suite as an authenticated integration test. Real OAuth, SMTP, storage and signed-in member/admin journeys need a configured Supabase environment.

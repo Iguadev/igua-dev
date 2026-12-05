@@ -1,12 +1,28 @@
 import 'server-only';
+import { createClient } from '@supabase/supabase-js';
 import { cache } from 'react';
-import { db } from '@/lib/supabase/server';
+import { supabaseConfig } from '@/lib/env';
 import { resources, type Resource } from '@/features/resources/catalog';
+
+// Only this anonymous client uses the persistent cache. Session reads use the SSR client.
+const publicDb = cache((collection: string) => {
+  const config = supabaseConfig();
+  if (!config) return null;
+  return createClient(config.url, config.key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch(input, init) {
+        if (init?.method !== 'GET') return fetch(input, init);
+        return fetch(input, { ...init, next: { revalidate: 60, tags: [`public-${collection}`] } });
+      },
+    },
+  });
+});
 
 export const resourceCatalog = cache(async function resourceCatalog(): Promise<
   readonly Resource[]
 > {
-  const client = await db();
+  const client = publicDb('resource');
   if (!client) return resources;
   const { data, error } = await client
     .from('resources')
@@ -103,7 +119,7 @@ export const programIdeas: Program[] = [
   },
 ];
 export const events = cache(async function events() {
-  const client = await db();
+  const client = publicDb('event');
   if (!client) return [] as Event[];
   const { data, error } = await client
     .from('events')
@@ -114,7 +130,7 @@ export const events = cache(async function events() {
   return (data ?? []) as Event[];
 });
 export const projects = cache(async function projects() {
-  const client = await db();
+  const client = publicDb('project');
   if (!client) return [] as Project[];
   const { data, error } = await client
     .from('projects')
@@ -126,7 +142,7 @@ export const projects = cache(async function projects() {
   return (data ?? []) as Project[];
 });
 export const programs = cache(async function programs() {
-  const client = await db();
+  const client = publicDb('program');
   if (!client) return programIdeas;
   const { data, error } = await client
     .from('programs')
@@ -137,7 +153,7 @@ export const programs = cache(async function programs() {
   return (data ?? []) as Program[];
 });
 export const partners = cache(async function partners() {
-  const client = await db();
+  const client = publicDb('partner');
   if (!client) return [];
   const { data, error } = await client
     .from('partners')
@@ -147,7 +163,7 @@ export const partners = cache(async function partners() {
   return data ?? [];
 });
 export const content = cache(async function content(slug: string) {
-  const client = await db();
+  const client = publicDb('content');
   if (!client) return null;
   const { data, error } = await client
     .from('content_pages')
