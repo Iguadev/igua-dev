@@ -4,7 +4,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { CheckboxField } from '@/components/ui/field';
 import { requireMember } from '@/features/auth/guards';
-import { requestDeletion } from '@/features/members/actions';
+import { requestDeletion, saveCommunityUpdates } from '@/features/members/actions';
 import { getI18n } from '@/lib/i18n/server';
 import { CampusBanner } from '../campus-banner';
 import { CampusViews } from '../campus-views';
@@ -18,7 +18,7 @@ async function AccountSettings({ member }: { member: Awaited<ReturnType<typeof r
     getI18n(),
     member.client
       .from('member_preferences')
-      .select('deletion_requested_at')
+      .select('deletion_requested_at,updates')
       .eq('member_id', member.user.id)
       .single(),
   ]);
@@ -37,13 +37,35 @@ async function AccountSettings({ member }: { member: Awaited<ReturnType<typeof r
               <Link className={styles.profileLink} href="/dashboard/profile">
                 {t('Mi perfil')}
               </Link>
-              {'. '}
-              <Link className={styles.profileLink} href={settingsPath}>
-                {t('Actualizá tus preferencias')}
-              </Link>
-              {' ' + t('para elegir si querés recibir novedades.')}
+              {'.'}
             </CardDescription>
           </CardHeader>
+        </Card>
+      </section>
+      <section id="novedades" aria-labelledby="updates-settings-title">
+        <Card>
+          <CardHeader>
+            <h2 className={styles.heading} id="updates-settings-title">
+              {t('Novedades de la comunidad')}
+            </h2>
+            <CardDescription>
+              {t(
+                'Elegí si querés recibir avisos de próximos encuentros y otras novedades de IGUA.DEV.',
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={saveCommunityUpdates} submit={t('Guardar preferencia')}>
+              <input type="hidden" name="preferences" value="community-updates" />
+              <CheckboxField
+                name="updates"
+                defaultChecked={data.updates}
+                label={t(
+                  'Quiero recibir novedades de la comunidad. Puedo cambiarlo cuando quiera.',
+                )}
+              />
+            </ActionForm>
+          </CardContent>
         </Card>
       </section>
       <section aria-labelledby="deletion-settings-title">

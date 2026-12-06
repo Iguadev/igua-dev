@@ -1,5 +1,5 @@
 .members-heading {
-  padding-block: clamp(36px, 7vw, 88px) clamp(26px, 5vw, 48px);
+  padding-block: var(--public-heading-gap) clamp(26px, 5vw, 48px);
 }
 
 .members-heading h1 {

@@ -605,4 +605,75 @@ describe.sequential('onboarding, public access and staff boundaries', () => {
     );
     expect(r.rows[0].deletion_requested_at).toBeTruthy();
   });
+  it('aggregates public visits and protects community metrics from organizers and members', async () => {
+    const dashboard = 'select admin_dashboard_metrics() as metrics';
+    const increment = 'select record_public_page_view()';
+    await expect(asUser(A, dashboard)).rejects.toThrow('FORBIDDEN');
+    await expect(asUser(C, increment)).rejects.toThrow('permission denied');
+    await asService(increment);
+    await asService(increment);
+
+    const organizer = (await asUser(C, dashboard)).rows[0];
+    expect(organizer).toMatchObject({
+      metrics: { accounts: null, pageViews: null, events: { upcoming: 2, attended: 0 } },
+    });
+
+    await sql.query(
+      "insert into public.member_roles(member_id, role) values ($1, 'admin') on conflict do nothing",
+      [D],
+    );
+    const admin = (await asUser(D, dashboard)).rows[0];
+    expect(admin).toMatchObject({
+      metrics: {
+        accounts: {
+          total: 4,
+          current: 4,
+          previous: 0,
+          months: expect.arrayContaining([{ month: expect.any(String), count: 4 }]),
+        },
+        pageViews: { firstRecordedOn: expect.any(String), current: 2 },
+      },
+    });
+  });
+  it('compares equal complete local periods and withholds partial visit counts', async () => {
+    const comparison = 'select admin_period_comparison($1) as metrics';
+    type Metrics = {
+      currentStart: string;
+      currentEnd: string;
+      previousStart: string;
+      previousEnd: string;
+      accounts: [number, number] | null;
+      pageViews: [number | null, number | null] | null;
+    };
+    await expect(asUser(A, comparison, [7])).rejects.toThrow('FORBIDDEN');
+    await expect(asUser(D, comparison, [8])).rejects.toThrow('INVALID_PERIOD');
+    expect((await asUser(C, comparison, [7])).rows[0]).toMatchObject({
+      metrics: { accounts: null, pageViews: null },
+    });
+
+    await sql.exec(`
+      update public.profiles set created_at = ((now() at time zone 'America/Argentina/Buenos_Aires')::date - 7)::timestamp
+        at time zone 'America/Argentina/Buenos_Aires' where id = '${A}';
+      update public.profiles set created_at = ((now() at time zone 'America/Argentina/Buenos_Aires')::date - 14)::timestamp
+        at time zone 'America/Argentina/Buenos_Aires' where id = '${B}';
+      insert into private.public_page_views_daily (viewed_on, views)
+      select today - days, views from (select (now() at time zone 'America/Argentina/Buenos_Aires')::date as today) calendar
+      cross join (values (7, 3), (14, 8)) as visits(days, views);
+    `);
+
+    const { metrics } = (await asUser<{ metrics: Metrics }>(D, comparison, [7])).rows[0];
+    const date = (value: string) => Date.parse(value) / 86_400_000;
+    expect(date(metrics.currentEnd) - date(metrics.currentStart)).toBe(6);
+    expect(date(metrics.previousEnd) - date(metrics.previousStart)).toBe(6);
+    expect(date(metrics.currentStart) - date(metrics.previousEnd)).toBe(1);
+    expect(metrics.accounts).toEqual([1, 1]);
+    expect(metrics.pageViews).toEqual([3, null]);
+
+    await sql.query('insert into private.public_page_views_daily values ($1::date - 1, 1)', [
+      metrics.previousStart,
+    ]);
+    expect((await asUser(D, comparison, [7])).rows[0]).toMatchObject({
+      metrics: { pageViews: [3, 8] },
+    });
+  });
 });

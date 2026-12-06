@@ -1,0 +1,115 @@
+.pass {
+  --pass-edge: color-mix(in srgb, var(--primary) 31%, var(--border));
+  container: event-pass / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--pass-edge);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.details {
+  flex: 1 1 18rem;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.875rem;
+  padding: var(--panel-padding);
+}
+
+.title {
+  font-size: clamp(1.25rem, 4cqi, 1.625rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.metadata {
+  display: grid;
+  gap: 0.4375rem;
+  list-style: none;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.metadata li {
+  display: flex;
+  gap: 0.625rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.metadata svg {
+  flex: none;
+  margin-block-start: 0.125rem;
+  color: var(--primary);
+}
+
+.stub {
+  position: relative;
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem var(--panel-padding);
+  border-block-start: 1px dashed var(--pass-edge);
+  border-radius: 0 0 calc(var(--panel-radius) - 1px) calc(var(--panel-radius) - 1px);
+  background: color-mix(in srgb, var(--accent) 35%, var(--card));
+}
+
+.stub::before,
+.stub::after {
+  position: absolute;
+  inset-block-start: -0.4375rem;
+  width: 0.8125rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--pass-edge);
+  border-radius: 50%;
+  background: var(--background);
+  content: '';
+  pointer-events: none;
+}
+
+.stub::before {
+  inset-inline-start: -0.4375rem;
+  clip-path: inset(0 0 0 50%);
+}
+
+.stub::after {
+  inset-inline-end: -0.4375rem;
+  clip-path: inset(0 50% 0 0);
+}
+
+@container event-pass (min-width: 36rem) {
+  .stub {
+    flex: 0 0 14rem;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    padding-block: var(--panel-padding);
+    border-block-start: 0;
+    border-inline-start: 1px dashed var(--pass-edge);
+    border-radius: 0 calc(var(--panel-radius) - 1px) calc(var(--panel-radius) - 1px) 0;
+  }
+
+  .stub::before,
+  .stub::after {
+    inset-inline-start: -0.4375rem;
+    inset-inline-end: auto;
+  }
+
+  .stub::before {
+    clip-path: inset(50% 0 0 0);
+  }
+
+  .stub::after {
+    inset-block-start: auto;
+    inset-block-end: -0.4375rem;
+    clip-path: inset(0 0 50% 0);
+  }
+}

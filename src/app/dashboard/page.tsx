@@ -15,11 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { requireMember } from '@/features/auth/guards';
+import { nextRegisteredEvent } from '@/features/events/next-registered-event';
 import { events } from '@/lib/data';
 import { eventDate } from '@/lib/utils';
 import { CampusBanner } from './campus-banner';
 import { CampusCourseList } from './campus-course-list';
 import { initialCourseEnrollments, recentCampusCourses } from './campus-courses';
+import { NextEventPass } from './next-event-pass';
 import styles from './campus-overview.module.css';
 
 export async function generateMetadata() {
@@ -31,9 +33,8 @@ export async function generateMetadata() {
 }
 
 export default async function Dashboard() {
-  const { t, language } = await getI18n();
-  const member = await requireMember();
-  const [registrations, projects] = await Promise.all([
+  const [{ t, language }, member] = await Promise.all([getI18n(), requireMember()]);
+  const [registrations, projects, nextEvent] = await Promise.all([
     member.client
       .from('event_registrations')
       .select('id', { count: 'exact', head: true })
@@ -43,6 +44,7 @@ export default async function Dashboard() {
       .from('projects')
       .select('id', { count: 'exact', head: true })
       .eq('owner_id', member.user.id),
+    nextRegisteredEvent().catch(() => 'unavailable' as const),
   ]);
   if (registrations.error || projects.error) throw new Error('Could not load dashboard');
 
@@ -77,6 +79,8 @@ export default async function Dashboard() {
           </Link>
         </Button>
       </CampusBanner>
+
+      <NextEventPass event={nextEvent} />
 
       <div className={styles.columns}>
         <div className={styles.column}>

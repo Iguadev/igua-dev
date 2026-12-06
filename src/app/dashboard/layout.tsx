@@ -3,7 +3,9 @@ import { getI18n } from '@/lib/i18n/server';
 import { initialCampusNotifications } from '@/lib/campus-notifications';
 export const dynamic = 'force-dynamic';
 import { requireMember } from '@/features/auth/guards';
+import { adminAccess } from '@/features/admin/event-access';
 import { CampusNavigation } from '@/components/campus-navigation';
+import { CampusNotificationProvider } from '@/components/campus-notification-state';
 import { Toaster } from '@/components/ui/toast';
 import styles from '@/components/campus.module.css';
 import { headers } from 'next/headers';
@@ -28,22 +30,27 @@ export default async function Layout({ children }: { children: React.ReactNode }
     if (path !== '/dashboard/profile') redirect(memberDestination(language, path, false));
     return <div data-slot="campus-setup">{children}</div>;
   }
+  const access = await adminAccess();
   return (
     <>
-      <div className={styles.shell} data-slot="campus-shell">
-        <a className="skip-link" href="#campus-content">
-          {t('Saltar al contenido')}
-        </a>
-        <CampusNavigation
-          memberName={member.profile.display_name}
-          canAdminister={member.roles.some((role) => role === 'organizer' || role === 'admin')}
-          courseEnrollmentCount={initialCourseEnrollments.length}
-          initialNotifications={initialCampusNotifications}
-        />
-        <div className={styles.mainContent} id="campus-content" tabIndex={-1}>
-          <div className={styles.mainInner}>{children}</div>
+      <CampusNotificationProvider
+        key={member.user.id}
+        initialNotifications={initialCampusNotifications}
+      >
+        <div className={styles.shell} data-slot="campus-shell">
+          <a className="skip-link" href="#campus-content">
+            {t('Saltar al contenido')}
+          </a>
+          <CampusNavigation
+            memberName={member.profile.display_name}
+            canAdminister={Boolean(access)}
+            courseEnrollmentCount={initialCourseEnrollments.length}
+          />
+          <div className={styles.mainContent} id="campus-content" tabIndex={-1}>
+            <div className={styles.mainInner}>{children}</div>
+          </div>
         </div>
-      </div>
+      </CampusNotificationProvider>
       <Toaster
         label={t('Notificaciones')}
         closeLabel={t('Cerrar aviso')}
