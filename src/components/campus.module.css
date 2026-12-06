@@ -127,6 +127,7 @@
 }
 
 .navLink:hover,
+.navLink:has([data-pending]),
 .utilityLink:hover,
 .walletLink:hover {
   background: var(--muted);
