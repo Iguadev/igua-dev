@@ -1,23 +1,18 @@
-import Image from 'next/image';
-import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
+import Link from '@/components/localized-link';
+import { EventCardGrid } from '@/components/event-card-grid';
+import { PublicPageMotion } from '@/components/public-page-motion';
+import { Button } from '@/components/ui/button';
+import { FeedbackState } from '@/components/ui/feedback-state';
+import { JsonLd } from '@/components/json-ld';
+import { isMisionesArchiveEvent, misionesArchive } from '@/features/events/public-archive';
+import { publicEventCards, type PublicEventCard } from '@/features/events/public-cards';
+import { events } from '@/lib/data';
+import { productionSiteUrl } from '@/lib/env';
 import { languagePath, languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { itemListEntities, localizeMetadata } from '@/lib/seo';
-import { JsonLd } from '@/components/json-ld';
-import { productionSiteUrl } from '@/lib/env';
-import Link from '@/components/localized-link';
-import { PageIntro, EmptyState, EventCards } from '@/components/sections';
-import { events } from '@/lib/data';
-import { LumaCheckout } from './luma-checkout';
-
-const lumaEvent = {
-  id: 'evt-v09bwXaHcuJBYMm',
-  title: 'De Misiones al mundo: Construyendo y escalando productos con AI y Blockchain',
-  url: 'https://luma.com/9npmaat5',
-  startsAt: '2026-12-03T19:00:00Z',
-  endsAt: Date.parse('2026-12-03T20:00:00Z'),
-  timeZone: 'America/Argentina/Cordoba',
-};
+import { eventTimeZone } from '@/lib/utils';
+import styles from './events-index.module.css';
 
 const pageMetadata = {
   title: 'Encuentros y eventos',
@@ -25,137 +20,202 @@ const pageMetadata = {
     'Encuentros, talleres y espacios para construir tecnología en Puerto Iguazú. Explorá la agenda de IGUA.DEV.',
   alternates: { canonical: '/events' },
 };
+
 export async function generateMetadata() {
   const { language } = await getI18n();
   return localizeMetadata(pageMetadata, language);
 }
+
 export default async function Events({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; category?: string }>;
+  searchParams: Promise<{ view?: string; category?: string; q?: string | string[] }>;
 }) {
   const [{ t, language }, query, all] = await Promise.all([getI18n(), searchParams, events()]);
   const past = query.view === 'past';
   const now = Date.now();
-  const lumaEventIsPast = lumaEvent.endsAt <= now;
-  const showLumaEvent = !query.category && past === lumaEventIsPast;
-  const categories = [...new Set(all.map((e) => e.category))];
-  const selected = all.filter(
-    (e) =>
-      (past
-        ? e.status === 'completed' || Date.parse(e.ends_at) <= now
-        : e.status === 'published' && Date.parse(e.ends_at) > now) &&
-      (!query.category || e.category === query.category),
+  const search = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
+  const keyword = search.toLocaleLowerCase(languageTags[language]);
+  const categories = [...new Set(all.map((event) => event.category))].sort(
+    new Intl.Collator(languageTags[language]).compare,
   );
+  const category = categories.find((value) => value === query.category);
+  const hasArchivedEvent =
+    Date.parse(misionesArchive.ends_at) <= now && !all.some(isMisionesArchiveEvent);
+  const showArchivedEvent =
+    past &&
+    !category &&
+    hasArchivedEvent &&
+    [misionesArchive.title, misionesArchive.venue]
+      .join(' ')
+      .toLocaleLowerCase(languageTags[language])
+      .includes(keyword);
+  const selected = all.filter(
+    (event) =>
+      (past
+        ? event.status === 'completed' || Date.parse(event.ends_at) <= now
+        : event.status === 'published' && Date.parse(event.ends_at) > now) &&
+      (!category || event.category === category) &&
+      [event.title, event.category, event.venues?.name]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase(languageTags[language])
+        .includes(keyword),
+  );
+  const cards = await publicEventCards(selected);
+  if (showArchivedEvent) {
+    cards.push({ ...misionesArchive, url: `/events/${misionesArchive.slug}` });
+  }
+  const ordered = cards.sort(
+    (left, right) =>
+      (past ? -1 : 1) * (Date.parse(left.starts_at) - Date.parse(right.starts_at)) ||
+      left.id.localeCompare(right.id),
+  );
+  const monthYear = new Intl.DateTimeFormat(languageTags[language], {
+    month: 'long',
+    year: 'numeric',
+    timeZone: eventTimeZone,
+  });
+  const byMonth = past
+    ? Map.groupBy(ordered, (entry) => monthYear.format(new Date(entry.starts_at)))
+    : new Map<string, PublicEventCard[]>();
+  const archive = [...byMonth].map(([month, entries], index) => ({
+    month,
+    entries,
+    id: `archive-month-${index}`,
+  }));
+  const next = past ? undefined : ordered[0];
+  function href(newPast: boolean, newCategory?: string, newSearch = search) {
+    const query = new URLSearchParams();
+    if (newPast) query.set('view', 'past');
+    if (newCategory) query.set('category', newCategory);
+    if (newSearch) query.set('q', newSearch);
+    return `/events${query.size ? `?${query}` : ''}`;
+  }
   return (
-    <div className="container page-content">
-      {selected.length ? (
+    <PublicPageMotion className={`container page-content ${styles.page}`}>
+      {ordered.length > 0 && (
         <JsonLd
           data={itemListEntities(
             language,
             '/events',
             t('Encuentros y eventos'),
-            selected.map((event) => ({
+            ordered.map((event) => ({
               name: event.title,
-              url: new URL(languagePath(language, `/events/${event.slug}`), productionSiteUrl).href,
+              url: new URL(languagePath(language, event.url), productionSiteUrl).href,
             })),
           )}
         />
-      ) : null}
-      <PageIntro
-        label={t('Nos encontramos para hacer')}
-        title={t('Buenas conversaciones. Mejores conexiones.')}
-      >
-        <p>
-          {t(
-            'Talleres, meetups y sesiones de construcción. Un espacio para pasar de “tengo una idea” a “mirá lo que hicimos”.',
-          )}
-        </p>
-      </PageIntro>
-      <nav className="filter-bar" aria-label={t('Filtrar eventos')}>
-        <Link
-          className={`filter ${!past ? 'active' : ''}`}
-          href={languagePath(language, '/events')}
-        >
-          {t('Próximos encuentros')}
-        </Link>
-        <Link
-          className={`filter ${past ? 'active' : ''}`}
-          href={languagePath(language, '/events?view=past')}
-        >
-          {t('Encuentros anteriores')}
-        </Link>
-        {categories.map((category) => (
-          <Link
-            className={`filter ${category === query.category ? 'active' : ''}`}
-            key={category}
-            href={`/events?view=${past ? 'past' : 'upcoming'}&category=${encodeURIComponent(category)}`}
-          >
-            {category}
-          </Link>
-        ))}
-      </nav>
-      {showLumaEvent ? (
-        <article className="featured-event" aria-labelledby="luma-event-title">
-          <div className="featured-event-art">
-            <Image
-              src="/events/de-misiones-al-mundo.png"
-              alt="Misiones Tech Week · Igua.dev"
-              fill
-              sizes="(max-width: 720px) 100vw, 40vw"
-            />
-          </div>
-          <div className="featured-event-content">
-            <h2 id="luma-event-title" lang="es-AR">
-              {lumaEvent.title}
-            </h2>
-            <ul className="featured-event-details">
-              <li>
-                <CalendarDays size={18} aria-hidden="true" />
-                <time dateTime={lumaEvent.startsAt}>
-                  {new Intl.DateTimeFormat(languageTags[language], {
-                    dateStyle: 'long',
-                    timeStyle: 'short',
-                    timeZone: lumaEvent.timeZone,
-                    hourCycle: language === 'en' ? undefined : 'h23',
-                  }).formatRange(new Date(lumaEvent.startsAt), new Date(lumaEvent.endsAt))}
-                </time>
-              </li>
-              <li>
-                <MapPin size={18} aria-hidden="true" />
-                <span>Silicon Misiones, Posadas</span>
-              </li>
-            </ul>
-            {past ? (
-              <a href={lumaEvent.url} className="text-link">
-                {t('Ver evento en Luma')}
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
-            ) : (
-              <LumaCheckout eventId={lumaEvent.id} href={lumaEvent.url}>
-                {t('Inscribite al evento')}
-              </LumaCheckout>
-            )}
-          </div>
-        </article>
-      ) : null}
-      {selected.length ? (
-        <EventCards events={selected} />
-      ) : showLumaEvent ? null : past ? (
-        <div className="info-panel">
-          <h2>{t('La historia está por empezar.')}</h2>
-          <p>
-            {t(
-              'Acá vas a encontrar los encuentros anteriores, sus recursos y lo que aprendimos juntos.',
-            )}
-          </p>
-          <Link href={languagePath(language, '/events')} className="text-link">
-            {t('Ver próximos encuentros')}
-          </Link>
-        </div>
-      ) : (
-        <EmptyState />
       )}
-    </div>
+      <header className={styles.header} data-public-enter>
+        <h1>{t('Encuentros y eventos')}</h1>
+        <p>{t('Talleres y encuentros de la comunidad tecnológica de Puerto Iguazú.')}</p>
+      </header>
+      <div className={styles.discovery} data-scroll-motion>
+        <nav className={styles.views} aria-label={t('Filtrar eventos')}>
+          <Link aria-current={!past ? 'page' : undefined} href={href(false, category)}>
+            {t('Próximos encuentros')}
+          </Link>
+          <Link aria-current={past ? 'page' : undefined} href={href(true, category)}>
+            {t('Encuentros anteriores')}
+          </Link>
+        </nav>
+        {(all.length > 0 || (past && hasArchivedEvent) || search) && (
+          <search>
+            <form className={styles.search} action={languagePath(language, '/events')}>
+              {past && <input type="hidden" name="view" value="past" />}
+              {category && <input type="hidden" name="category" value={category} />}
+              <label htmlFor="event-search" className="sr-only">
+                {t('Buscar eventos')}
+              </label>
+              <input
+                id="event-search"
+                name="q"
+                type="search"
+                maxLength={100}
+                defaultValue={search}
+                placeholder={t('Buscar eventos')}
+              />
+              <Button variant="outline" type="submit">
+                {t('Buscar')}
+              </Button>
+            </form>
+          </search>
+        )}
+        {categories.length > 1 && (
+          <nav className={styles.categories} aria-label={t('Categoría')}>
+            <Link href={href(past)} aria-current={!category ? 'page' : undefined}>
+              {t('Todos')}
+            </Link>
+            {categories.map((value) => (
+              <Link
+                key={value}
+                aria-current={value === category ? 'page' : undefined}
+                href={href(past, value)}
+              >
+                {value}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+      {next && (
+        <EventCardGrid
+          cards={ordered}
+          heading="h2"
+          nextLabel={
+            Date.parse(next.starts_at) <= now ? t('Encuentro en curso') : t('Próximo encuentro')
+          }
+        />
+      )}
+      {archive.length > 1 && (
+        <nav className={styles.archiveMonths} aria-label={t('Meses del archivo')}>
+          {archive.map(({ month, id }) => (
+            <a href={`#${id}`} className="text-link" key={id}>
+              {month}
+            </a>
+          ))}
+        </nav>
+      )}
+      {archive.map(({ month, entries, id }) => (
+        <section key={id} className={styles.archive} aria-labelledby={id}>
+          <h2 id={id}>{month}</h2>
+          <EventCardGrid cards={entries} />
+        </section>
+      ))}
+      {!ordered.length && (
+        <FeedbackState
+          data-scroll-motion
+          variant="empty"
+          title={
+            category || search
+              ? t('No hay eventos para esta búsqueda.')
+              : past
+                ? t('Todavía no hay encuentros anteriores.')
+                : t('Todavía no hay encuentros programados.')
+          }
+          description={
+            category || search
+              ? t('Podés elegir otro tema o cambiar la búsqueda.')
+              : past
+                ? t(
+                    'Acá vas a encontrar los encuentros anteriores, sus recursos y lo que aprendimos juntos.',
+                  )
+                : t('Cuando se publique el próximo, lo vas a encontrar acá.')
+          }
+          action={
+            <Button variant="outline" asChild>
+              {search || category ? (
+                <Link href={href(past, undefined, '')}>{t('Limpiar filtros')}</Link>
+              ) : (
+                <Link href={href(!past)}>
+                  {past ? t('Ver próximos encuentros') : t('Encuentros anteriores')}
+                </Link>
+              )}
+            </Button>
+          }
+        />
+      )}
+    </PublicPageMotion>
   );
 }

@@ -1,0 +1,50 @@
+.content > :global(.page-intro) {
+  padding-block-end: clamp(1.25rem, 3vw, 2rem);
+}
+
+.content > :global(.page-intro h1) {
+  margin-block-end: 0;
+}
+
+.cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--panel-radius);
+  margin-block-end: 1.5rem;
+  background: var(--card);
+}
+
+.squareCover {
+  width: min(100%, 32rem);
+  aspect-ratio: 1;
+}
+
+.cover img {
+  object-fit: contain;
+}
+
+.mobileRegistration {
+  display: none;
+}
+
+.detail aside[id='inscripcion-evento'] {
+  scroll-margin-block-start: 6rem;
+  scroll-margin-block-end: 5rem;
+}
+
+@media (max-width: 48rem) {
+  .mobileRegistration {
+    position: sticky;
+    z-index: var(--layer-sticky, 20);
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    border-block-start: 1px solid var(--border);
+    background: var(--background);
+  }
+}

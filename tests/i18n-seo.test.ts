@@ -100,7 +100,7 @@ describe('language routing and discoverability', () => {
     expect(org).toHaveProperty('sameAs', [
       'https://x.com/IguazuDevAr',
       'https://www.linkedin.com/company/145520348/',
-      'https://www.instagram.com/iguazudev?avpt=M3YzaGNhOHd6b3l6',
+      'https://www.instagram.com/iguazudev',
     ]);
     expect(schema['@graph'][0]).toMatchObject({
       knowsAbout: expect.arrayContaining(['software engineering']),
@@ -148,6 +148,38 @@ describe('language routing and discoverability', () => {
     });
     expect(project['@type']).toBe('CreativeWork');
     expect(project.sameAs).toEqual(['https://github.com/example/demo']);
+  });
+  it('publishes hybrid attendance and organizer attribution without exposing the access link', () => {
+    const event = {
+      slug: 'encuentro-hibrido',
+      title: 'Encuentro híbrido',
+      description: 'Encuentro de prueba.',
+      starts_at: '2026-12-01T19:00:00-03:00',
+      ends_at: '2026-12-01T21:00:00-03:00',
+      status: 'published',
+      modality: 'hybrid' as const,
+      venues: { name: 'Sede de prueba', address: 'Iguazú' },
+      online_url: 'https://example.test/acceso-privado',
+    };
+    const schema = eventEntities('es', event, null, [
+      { kind: 'igua', display_name: 'IGUA.DEV' },
+      { kind: 'member', display_name: 'Nombre autorizado' },
+    ]);
+    expect(schema.eventAttendanceMode).toBe('https://schema.org/MixedEventAttendanceMode');
+    expect(schema.location).toEqual([
+      { '@type': 'Place', name: 'Sede de prueba', address: 'Iguazú' },
+      { '@type': 'VirtualLocation', url: schema.url },
+    ]);
+    expect(schema.organizer).toEqual([
+      { '@id': expect.stringContaining('#organization') },
+      { '@type': 'Person', name: 'Nombre autorizado' },
+    ]);
+    expect(JSON.stringify(schema)).not.toContain(event.online_url);
+
+    const legacy = eventEntities('es', { ...event, modality: null, venues: null });
+    expect(legacy.eventAttendanceMode).toBeUndefined();
+    expect(legacy.location).toBeUndefined();
+    expect(legacy.organizer).toBeUndefined();
   });
   it('searches the visible English resource descriptions', () => {
     const t = translator('en', english);
