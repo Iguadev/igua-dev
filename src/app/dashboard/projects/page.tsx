@@ -1,8 +1,16 @@
-import { ArrowLeft, ArrowUpRight, Globe, LockKeyhole, Pencil, UsersRound } from 'lucide-react';
-import { languagePath } from '@/lib/i18n/routing';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  FolderGit2,
+  Globe,
+  LockKeyhole,
+  Pencil,
+  UsersRound,
+} from 'lucide-react';
 import { getI18n } from '@/lib/i18n/server';
 import { requireMember } from '@/features/auth/guards';
 import { ActionForm } from '@/components/action-form';
+import Link from '@/components/localized-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -166,96 +174,123 @@ const projectStatusTones = {
 } satisfies Record<ProjectSummary['status'], FeedbackTone>;
 
 async function ProjectList({
-  projects,
-  memberId,
+  owned,
+  shared,
   dashboard,
   share,
 }: {
-  projects: ProjectSummary[];
-  memberId: string;
+  owned: ProjectSummary[];
+  shared: ProjectSummary[];
   dashboard: string;
   share?: string;
 }) {
-  const { t, language } = await getI18n();
+  const { t } = await getI18n();
+  const groups = [
+    { id: 'owned', projects: owned, label: t('Proyectos propios'), Icon: FolderGit2 },
+    { id: 'shared', projects: shared, label: t('Proyectos en colaboración'), Icon: UsersRound },
+  ];
 
   return (
-    <section id="lista-proyectos" tabIndex={-1} aria-labelledby="project-list-title">
+    <section
+      className={styles.projectSections}
+      id="lista-proyectos"
+      tabIndex={-1}
+      aria-labelledby="project-list-title"
+    >
       <h2 className="sr-only" id="project-list-title">
         {t('Mis proyectos')}
       </h2>
-      {projects.length ? (
-        <ul className={styles.projectList} role="list">
-          {projects.map((entry) => {
-            const owned = entry.owner_id === memberId;
-            const publicProject = entry.visibility === 'public';
-            const titleId = `project-title-${entry.id}`;
+      {owned.length > 0 || shared.length > 0 ? (
+        groups
+          .filter(({ projects }) => projects.length > 0)
+          .map(({ id, projects, label, Icon }) => (
+            <section key={id} className={styles.section} aria-labelledby={`project-group-${id}`}>
+              <div className={styles.sectionHeading}>
+                <h3 id={`project-group-${id}`}>{label}</h3>
+              </div>
+              <ul className={styles.projectList} role="list">
+                {projects.map((entry) => {
+                  const isOwner = id === 'owned';
+                  const publicProject = entry.visibility === 'public';
+                  const titleId = `project-title-${entry.id}`;
 
-            return (
-              <li key={entry.id}>
-                <Card className={styles.projectCard}>
-                  <CardHeader>
-                    <CardTitle id={titleId}>{entry.title}</CardTitle>
-                    <div className={styles.metadata}>
-                      <StatusBadge tone={projectStatusTones[entry.status]}>
-                        {t(projectStatusLabels[entry.status])}
-                      </StatusBadge>
-                      <Badge variant="outline">
-                        {publicProject ? (
-                          <Globe aria-hidden="true" />
-                        ) : (
-                          <LockKeyhole aria-hidden="true" />
+                  return (
+                    <li key={entry.id}>
+                      <Card className={styles.projectCard}>
+                        <CardHeader className={styles.projectHeader}>
+                          <span className={styles.projectIcon} aria-hidden="true">
+                            <Icon size={18} />
+                          </span>
+                          <div className={styles.projectIdentity}>
+                            <h4 className={styles.projectTitle} id={titleId}>
+                              {entry.title}
+                            </h4>
+                            <div className={styles.metadata}>
+                              <StatusBadge tone={projectStatusTones[entry.status]}>
+                                {t(projectStatusLabels[entry.status])}
+                              </StatusBadge>
+                              <Badge variant="outline">
+                                {publicProject ? (
+                                  <Globe aria-hidden="true" />
+                                ) : (
+                                  <LockKeyhole aria-hidden="true" />
+                                )}
+                                {t(projectVisibilityLabels[entry.visibility])}
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        {entry.rejection_reason && (
+                          <CardContent>
+                            <dl className={styles.reviewNote}>
+                              <dt>{t('Motivo del rechazo')}</dt>
+                              <dd>{entry.rejection_reason}</dd>
+                            </dl>
+                          </CardContent>
                         )}
-                        {t(projectVisibilityLabels[entry.visibility])}
-                      </Badge>
-                      <Badge variant="outline">{owned ? t('Responsable') : t('Integrante')}</Badge>
-                    </div>
-                  </CardHeader>
-                  {entry.rejection_reason && (
-                    <CardContent>
-                      <dl className={styles.reviewNote}>
-                        <dt>{t('Motivo del rechazo')}</dt>
-                        <dd>{entry.rejection_reason}</dd>
-                      </dl>
-                    </CardContent>
-                  )}
-                  <CardFooter className={styles.projectActions}>
-                    {owned && (
-                      <Button variant="secondary" size="sm" asChild>
-                        <a
-                          href={`${dashboard}?edit=${entry.id}#proyecto`}
-                          aria-describedby={titleId}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                          {t('Editar')}
-                        </a>
-                      </Button>
-                    )}
-                    <Button variant={owned ? 'outline' : 'secondary'} size="sm" asChild>
-                      <a
-                        href={`${dashboard}?equipo=${entry.id}#proyecto`}
-                        aria-describedby={titleId}
-                      >
-                        <UsersRound size={16} aria-hidden="true" />
-                        {t('Ver equipo')}
-                      </a>
-                    </Button>
-                    {entry.status === 'published' && publicProject && (
-                      <Button variant="outline" size="sm" asChild>
-                        <a
-                          href={languagePath(language, `/projects/${entry.slug}`)}
-                          aria-describedby={titleId}
-                        >
-                          {t('Ver proyecto')}
-                          <ArrowUpRight size={16} aria-hidden="true" />
-                        </a>
-                      </Button>
-                    )}
-                  </CardFooter>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+                        <CardFooter className={`${styles.projectActions} ${styles.cardActions}`}>
+                          {isOwner && (
+                            <Button variant="secondary" size="sm" asChild>
+                              <Link
+                                href={`${dashboard}?edit=${entry.id}#proyecto`}
+                                prefetch={false}
+                                aria-describedby={titleId}
+                              >
+                                <Pencil size={16} aria-hidden="true" />
+                                {t('Editar')}
+                              </Link>
+                            </Button>
+                          )}
+                          <Button variant={isOwner ? 'outline' : 'secondary'} size="sm" asChild>
+                            <Link
+                              href={`${dashboard}?equipo=${entry.id}#proyecto`}
+                              prefetch={false}
+                              aria-describedby={titleId}
+                            >
+                              <UsersRound size={16} aria-hidden="true" />
+                              {t('Ver equipo')}
+                            </Link>
+                          </Button>
+                          {entry.status === 'published' && publicProject && (
+                            <Button variant="outline" size="sm" asChild>
+                              <Link
+                                href={`/projects/${entry.slug}`}
+                                prefetch={false}
+                                aria-describedby={titleId}
+                              >
+                                {t('Ver proyecto')}
+                                <ArrowUpRight size={16} aria-hidden="true" />
+                              </Link>
+                            </Button>
+                          )}
+                        </CardFooter>
+                      </Card>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
       ) : (
         <FeedbackState
           variant="empty"
@@ -264,7 +299,7 @@ async function ProjectList({
           action={
             share && (
               <Button asChild>
-                <a href={share}>{t('Compartir un proyecto')}</a>
+                <Link href={share}>{t('Compartir un proyecto')}</Link>
               </Button>
             )
           }
@@ -284,33 +319,35 @@ export default async function MyProjects({
     equipo?: string | string[];
   }>;
 }) {
-  const [{ t, language }, member, query] = await Promise.all([
-    getI18n(),
-    requireMember(),
-    searchParams,
-  ]);
-  const [owned, memberships, inbox] = await Promise.all([
-    member.client
-      .from('projects')
-      .select('id, owner_id, slug, title, status, visibility, rejection_reason')
-      .eq('owner_id', member.user.id)
-      .order('created_at', { ascending: false })
-      .overrideTypes<ProjectSummary[], { merge: false }>(),
-    member.client
-      .from('project_members')
-      .select('projects!inner(id, owner_id, slug, title, status, visibility, rejection_reason)')
-      .eq('member_id', member.user.id)
-      .eq('state', 'accepted')
-      .neq('projects.owner_id', member.user.id)
-      .overrideTypes<{ projects: ProjectSummary }[], { merge: false }>(),
-    member.client.rpc('project_invitations'),
-  ]);
-  if (owned.error || memberships.error || inbox.error) throw new Error('Could not load projects');
-  const shared = memberships.data.map((membership) => membership.projects);
-  const projects = [...owned.data, ...shared];
-  const invitations: { project_id: string; title: string }[] = inbox.data;
+  const [{ t }, member, query] = await Promise.all([getI18n(), requireMember(), searchParams]);
+  const creating =
+    query.tab === 'compartir' && query.edit === undefined && query.equipo === undefined;
+  const [ownedResult, memberships, inbox] = creating
+    ? []
+    : await Promise.all([
+        member.client
+          .from('projects')
+          .select('id, owner_id, slug, title, status, visibility, rejection_reason')
+          .eq('owner_id', member.user.id)
+          .order('created_at', { ascending: false })
+          .overrideTypes<ProjectSummary[], { merge: false }>(),
+        member.client
+          .from('project_members')
+          .select('projects!inner(id, owner_id, slug, title, status, visibility, rejection_reason)')
+          .eq('member_id', member.user.id)
+          .eq('state', 'accepted')
+          .neq('projects.owner_id', member.user.id)
+          .overrideTypes<{ projects: ProjectSummary }[], { merge: false }>(),
+        member.client.rpc('project_invitations'),
+      ]);
+  if (ownedResult?.error || memberships?.error || inbox?.error)
+    throw new Error('Could not load projects');
+  const owned = ownedResult?.data ?? [];
+  const shared = memberships?.data.map((membership) => membership.projects) ?? [];
+  const projects = [...owned, ...shared];
+  const invitations: { project_id: string; title: string }[] = inbox?.data ?? [];
   const team = projects.find((project) => project.id === query.equipo);
-  const editing = team ? undefined : owned.data.find((project) => project.id === query.edit);
+  const editing = team ? undefined : owned.find((project) => project.id === query.edit);
   const activeProject = editing ?? team;
   const details = activeProject
     ? await member.client
@@ -323,7 +360,7 @@ export default async function MyProjects({
     : null;
   if (details?.error) throw new Error('Could not load project');
   const project = details?.data ?? undefined;
-  const dashboard = languagePath(language, '/dashboard/projects');
+  const dashboard = '/dashboard/projects';
   const share = `${dashboard}?tab=compartir`;
   const sharing = Boolean(editing) || (query.equipo === undefined && query.tab === 'compartir');
   const onboarded = member.profile?.onboarded;
@@ -353,6 +390,7 @@ export default async function MyProjects({
       <CampusViews
         label={t('Vistas de proyectos')}
         current={sharing ? 'compartir' : 'proyectos'}
+        focusFragments={['proyecto', 'lista-proyectos']}
         items={[
           { id: 'proyectos', label: t('Mis proyectos'), href: dashboard },
           { id: 'compartir', label: t('Compartir un proyecto'), href: share },
@@ -366,7 +404,7 @@ export default async function MyProjects({
         {!onboarded && (
           <Alert id={sharing ? 'proyecto' : undefined}>
             <AlertDescription>
-              <a href={languagePath(language, '/dashboard/profile')}>{t('Completá tu perfil')}</a>
+              <Link href="/dashboard/profile">{t('Completá tu perfil')}</Link>
               {' ' + t('antes de enviar un proyecto.')}
             </AlertDescription>
           </Alert>
@@ -385,7 +423,7 @@ export default async function MyProjects({
                 </h2>
                 {editing && (
                   <Button variant="outline" size="sm" asChild>
-                    <a href={share}>{t('Compartir un proyecto')}</a>
+                    <Link href={share}>{t('Compartir un proyecto')}</Link>
                   </Button>
                 )}
               </div>
@@ -398,7 +436,7 @@ export default async function MyProjects({
             </section>
           )
         ) : (
-          <>
+          <div className={styles.projectSections}>
             {team && project && (
               <section
                 id="proyecto"
@@ -409,10 +447,10 @@ export default async function MyProjects({
                 <div className={styles.sectionHeading}>
                   <h2 id="project-team-title">{team.title}</h2>
                   <Button variant="outline" size="sm" asChild>
-                    <a href={`${dashboard}#lista-proyectos`}>
+                    <Link href={`${dashboard}#lista-proyectos`}>
                       <ArrowLeft size={16} aria-hidden="true" />
                       {t('Volver a mis proyectos')}
-                    </a>
+                    </Link>
                   </Button>
                 </div>
                 <p className={styles.description}>{project.description}</p>
@@ -441,6 +479,12 @@ export default async function MyProjects({
                 <ProjectTeam project={team.id} owner={team.owner_id} />
               </section>
             )}
+            <ProjectList
+              owned={owned}
+              shared={shared}
+              dashboard={dashboard}
+              share={onboarded ? share : undefined}
+            />
             {invitations.length > 0 && (
               <section className={styles.section} aria-labelledby="project-invitations-title">
                 <div className={styles.sectionHeading}>
@@ -453,7 +497,7 @@ export default async function MyProjects({
                         <CardHeader>
                           <CardTitle>{invitation.title}</CardTitle>
                         </CardHeader>
-                        <CardFooter className={styles.projectActions}>
+                        <CardFooter className={`${styles.projectActions} ${styles.cardActions}`}>
                           <TeamAction
                             project={invitation.project_id}
                             operation="accept"
@@ -471,13 +515,7 @@ export default async function MyProjects({
                 </ul>
               </section>
             )}
-            <ProjectList
-              projects={projects}
-              memberId={member.user.id}
-              dashboard={dashboard}
-              share={onboarded ? share : undefined}
-            />
-          </>
+          </div>
         )}
       </CampusViews>
     </>

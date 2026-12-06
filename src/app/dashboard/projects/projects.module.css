@@ -1,9 +1,14 @@
 .section,
-.formSection {
+.formSection,
+.projectSections {
   display: grid;
   min-width: 0;
   gap: 1rem;
   scroll-margin-block-start: 1rem;
+}
+
+.projectSections {
+  gap: 1.5rem;
 }
 
 .formSection {
@@ -24,25 +29,63 @@
   justify-content: space-between;
 }
 
-.sectionHeading h2 {
-  font-size: 1.25rem;
-  font-weight: 650;
+.sectionHeading :is(h2, h3) {
+  font-size: 1.125rem;
+  font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .projectList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  align-items: start;
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
 .projectCard {
-  gap: 1rem;
+  height: 100%;
+  gap: 0.875rem;
+  padding-block: 1rem 0.75rem;
+}
+
+.projectHeader {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.projectIdentity {
+  display: grid;
+  min-width: 0;
+  gap: 0.375rem;
+}
+
+.projectIcon {
+  display: grid;
+  width: 2.375rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.projectTitle {
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cardActions {
+  padding-block-start: 0.75rem;
+  margin-block-start: auto;
+  border-block-start: 1px solid var(--border);
 }
 
 .metadata {
@@ -121,6 +164,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
+  color: var(--muted-foreground);
 }
 
 .memberCode > :global([data-slot='ui-field']) {
