@@ -4,23 +4,30 @@ import { JsonLd } from '@/components/json-ld';
 import { itemListEntities, localizeMetadata } from '@/lib/seo';
 import {
   ArrowUpRight,
-  BookOpen,
-  Search,
-  Terminal,
+  Bookmark,
   Blocks,
+  ChevronDown,
   CloudUpload,
   GitBranch,
+  LayoutGrid,
+  ListFilter,
   Network,
+  Search,
   ShieldCheck,
+  Terminal,
 } from 'lucide-react';
-import { PageIntro } from '@/components/sections';
 import { Button } from '@/components/ui/button';
 import { resourceCatalog } from '@/lib/data';
+import { pollarPublishableKey, supabaseConfig } from '@/lib/env';
+import { ResourceSaveButton } from '@/components/resource-save-button';
+import { savedResources } from '@/features/resources/saved';
 import {
   findResources,
   resourceCategories,
   type ResourceCategory,
 } from '@/features/resources/catalog';
+import { ResourceSearch } from './resource-search';
+import styles from './resource-library.module.css';
 
 const pageMetadata = {
   title: 'Recursos para aprender y construir',
@@ -52,18 +59,54 @@ export default async function ResourcesPage({
 }: {
   searchParams: Promise<{ q?: string | string[]; tema?: string | string[] }>;
 }) {
-  const [{ t, language }, params, resources] = await Promise.all([
+  const [{ t, language }, params, resources, saved] = await Promise.all([
     getI18n(),
     searchParams,
     resourceCatalog(),
+    savedResources(),
   ]);
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : '';
-  const category = resourceCategories.find((item) => item.id === params.tema)?.id ?? 'all';
+  const activeTopic =
+    resourceCategories.find((item) => item.id === params.tema) ?? resourceCategories[0];
+  const category = activeTopic.id;
   const selected = findResources(query, category, t, language, resources);
   const filtered = !!query || category !== 'all';
+  const savedIds = new Set<string>(saved.ids);
+  const newTabLabel = t('Abrir recurso en una pestaña nueva.');
+  const suggestions = findResources('', category, t, language, resources).map(
+    ({ id, title, provider, url }) => ({ id, title: t(title), provider, url }),
+  );
+  const canSignIn = Boolean(supabaseConfig() && pollarPublishableKey());
+  const signInHref = languagePath(
+    language,
+    `/login?next=${encodeURIComponent(languagePath(language, filterUrl(category, query)))}`,
+  );
+  const topicCounts = new Map<string, number>([['all', resources.length]]);
+  for (const resource of resources) {
+    topicCounts.set(resource.category, (topicCounts.get(resource.category) ?? 0) + 1);
+  }
+  const topicsLabel = t('Temas de recursos');
+  const topicNav = (
+    <nav aria-label={topicsLabel} className={styles.topics}>
+      {resourceCategories.map(({ id, label }) => {
+        const Icon = id === 'all' ? LayoutGrid : icons[id];
+        return (
+          <a
+            key={id}
+            href={languagePath(language, filterUrl(id, query))}
+            aria-current={category === id ? 'page' : undefined}
+          >
+            <Icon size={16} strokeWidth={1.65} aria-hidden="true" />
+            <span>{t(label)}</span>
+            <span className={styles.topicCount}>{topicCounts.get(id) ?? 0}</span>
+          </a>
+        );
+      })}
+    </nav>
+  );
 
   return (
-    <div className="container page-content resources-page">
+    <div className={`container page-content ${styles.library}`} data-public-theme="graphite">
       <JsonLd
         data={itemListEntities(
           language,
@@ -72,150 +115,145 @@ export default async function ResourcesPage({
           selected.map((resource) => ({ name: t(resource.title), url: resource.url })),
         )}
       />
-      <PageIntro
-        label={t('La curiosidad necesita buenos enlaces')}
-        title={t('Una biblioteca para construir.')}
-      >
-        <p>
-          {t(
-            'Guías, tutoriales y documentación para pasar de la pregunta al proyecto. Referencias que vale la pena tener a mano, elegidas para la comunidad.',
-          )}
-        </p>
-      </PageIntro>
+      <h1 className="sr-only">{t('Recursos')}</h1>
+      <div className={styles.discovery}>
+        <ResourceSearch
+          key={`${category}:${query}`}
+          action={languagePath(language, '/recursos')}
+          query={query}
+          category={category}
+          label={t('Buscar recursos')}
+          placeholder={t('Codex, Git, seguridad…')}
+          submitLabel={t('Buscar')}
+          openLabel={t('Abrir paleta de recursos')}
+          closeLabel={t('Cerrar')}
+          suggestions={suggestions}
+          suggestionsLabel={t('Recursos sugeridos')}
+          newTabLabel={newTabLabel}
+        />
+      </div>
 
-      <div className="resources-layout">
-        <aside className="resources-sidebar">
-          <div className="resources-sidebar-heading">
-            <BookOpen size={19} strokeWidth={1.5} />
-            <h2>{t('Explorá por tema')}</h2>
-          </div>
-          <nav aria-label={t('Temas de recursos')} className="resources-topics">
-            {resourceCategories.map((item) => (
-              <a
-                key={item.id}
-                href={languagePath(language, filterUrl(item.id, query))}
-                aria-current={category === item.id ? 'page' : undefined}
-              >
-                <span>{t(item.label)}</span>
-                <span className="resource-topic-count">
-                  {item.id === 'all'
-                    ? resources.length
-                    : resources.filter((r) => r.category === item.id).length}
-                </span>
-              </a>
-            ))}
-          </nav>
-          <div className="resources-reading-note">
-            <span className="small-label">{t('A tu ritmo')}</span>
-            <p>
-              {t(
-                'No necesitás aprender todo a la vez. Elegí una herramienta, probá algo pequeño y volvé cuando aparezca la próxima pregunta.',
-              )}
-            </p>
-          </div>
+      <div className={styles.catalog}>
+        <aside className={styles.sidebar}>
+          <h2>{topicsLabel}</h2>
+          {topicNav}
         </aside>
-
-        <section className="resources-library" aria-labelledby="resource-results-title">
-          <form
-            className="resource-search"
-            action={languagePath(language, '/recursos')}
-            method="get"
-            role="search"
-          >
-            {category !== 'all' && <input type="hidden" name="tema" value={category} />}
-            <label className="sr-only" htmlFor="resource-query">
-              {t('Buscar recursos')}
-            </label>
-            <div className="resource-search-field">
-              <Search size={18} aria-hidden="true" />
-              <input
-                id="resource-query"
-                name="q"
-                type="search"
-                defaultValue={query}
-                maxLength={100}
-                placeholder={t('Codex, Git, seguridad…')}
-              />
-            </div>
-            <Button type="submit" variant="secondary" size="sm">
-              {t('Buscar')}
-            </Button>
-          </form>
-          <div className="resources-results-heading">
+        <details className={styles.mobileTopics} key={`${category}:${query}`}>
+          <summary>
+            <ListFilter size={17} aria-hidden="true" />
+            <span>{topicsLabel}</span>
+            <span className={styles.activeTopic}>{t(activeTopic.label)}</span>
+            <ChevronDown size={16} className={styles.topicChevron} aria-hidden="true" />
+          </summary>
+          {topicNav}
+        </details>
+        <section aria-labelledby="resource-results-title">
+          <div className={styles.resultsBar}>
             <h2 id="resource-results-title">
-              {filtered ? t('Tu selección') : t('Buenos puntos de partida')}
-            </h2>
-            <p role="status">
               {selected.length}{' '}
               {pick(language, {
                 es: selected.length === 1 ? 'recurso' : 'recursos',
                 pt: selected.length === 1 ? 'recurso' : 'recursos',
                 en: selected.length === 1 ? 'resource' : 'resources',
               })}
-            </p>
+            </h2>
+            <div className={styles.resultActions}>
+              {filtered && selected.length > 0 && (
+                <a className={styles.reset} href={languagePath(language, '/recursos')}>
+                  {t('Limpiar búsqueda y filtros')}
+                </a>
+              )}
+              {saved.status === 'available' && (
+                <Button asChild variant="outline" size="sm">
+                  <a href={languagePath(language, '/dashboard/resources')}>
+                    <Bookmark data-icon="inline-start" aria-hidden="true" />
+                    {t('Recursos guardados')}
+                  </a>
+                </Button>
+              )}
+            </div>
           </div>
+          {saved.status === 'unavailable' && (
+            <p className={styles.saveStatus}>
+              {t('Tus recursos guardados no están disponibles en este momento.')}
+            </p>
+          )}
           {selected.length ? (
-            <div className="resources-list">
+            <div className={styles.grid}>
               {selected.map((resource) => {
                 const Icon = icons[resource.category];
                 const topic = resourceCategories.find((item) => item.id === resource.category)!;
+                const title = t(resource.title);
                 return (
-                  <article
-                    key={resource.id}
-                    className={`resource-item resource-${resource.category}`}
-                  >
-                    <a
-                      href={resource.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-resource-id={resource.id}
-                    >
-                      <div className="resource-item-top">
-                        <span className="resource-icon">
-                          <Icon size={22} strokeWidth={1.5} />
-                        </span>
-                        <span className="resource-topic">{t(topic.label)}</span>
-                        <ArrowUpRight size={18} className="resource-external" aria-hidden="true" />
-                      </div>
-                      <div className="resource-provider">{resource.provider}</div>
-                      <h3>{t(resource.title)}</h3>
-                      <p>{t(resource.description)}</p>
-                      <div className="resource-meta">
+                  <article key={resource.id} className={styles.card} data-topic={resource.category}>
+                    <div className={styles.cardTop}>
+                      <span className={styles.topicIcon}>
+                        <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                      </span>
+                      <span className={styles.cardTopic}>{t(topic.label)}</span>
+                      <ArrowUpRight size={18} className={styles.external} aria-hidden="true" />
+                    </div>
+                    <p className={styles.provider}>{resource.provider}</p>
+                    <h3 className={styles.title}>
+                      <a
+                        className={styles.cardLink}
+                        href={resource.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-describedby={`resource-link-info-${resource.id}`}
+                        data-resource-id={resource.id}
+                      >
+                        {title}
+                      </a>
+                    </h3>
+                    <p className={styles.description}>{t(resource.description)}</p>
+                    <span className="sr-only" id={`resource-link-info-${resource.id}`}>
+                      {newTabLabel}
+                    </span>
+                    <footer className={styles.cardFooter}>
+                      <div className={styles.meta}>
                         <span>{t(resource.format)}</span>
                         <span>{t(resource.language)}</span>
                       </div>
-                      <span className="sr-only">{t('Abrir recurso en una pestaña nueva.')}</span>
-                    </a>
+                      {saved.status === 'available' && (
+                        <ResourceSaveButton
+                          resourceId={resource.id}
+                          title={title}
+                          saved={savedIds.has(resource.id)}
+                        />
+                      )}
+                      {saved.status === 'guest' && canSignIn && (
+                        <Button asChild variant="ghost" size="icon">
+                          <a
+                            href={signInHref}
+                            title={t('Ingresá para guardar')}
+                            aria-label={`${t('Ingresá para guardar')} · ${title}`}
+                          >
+                            <Bookmark aria-hidden="true" />
+                          </a>
+                        </Button>
+                      )}
+                    </footer>
                   </article>
                 );
               })}
             </div>
           ) : (
-            <div className="resources-empty">
-              <Search size={28} strokeWidth={1.4} />
-              <h3>{t('No encontramos ese punto de partida.')}</h3>
-              <p>
-                {t(
-                  'Probá con otra palabra o explorá todos los temas. La biblioteca va a seguir creciendo.',
-                )}
-              </p>
+            <div className={styles.empty}>
+              <Search size={24} strokeWidth={1.6} aria-hidden="true" />
+              <h3>{t('No encontramos recursos.')}</h3>
               <Button asChild variant="secondary">
                 <a href={languagePath(language, '/recursos')}>{t('Ver todos los recursos')}</a>
               </Button>
             </div>
           )}
-          {filtered && selected.length > 0 && (
-            <a href={languagePath(language, '/recursos')} className="text-link resources-reset">
-              {t('Limpiar búsqueda y filtros')}
-            </a>
-          )}
-          <div className="resources-source-note">
+          <div className={styles.sourceNote}>
             <p>
               {t(
                 'Los enlaces llevan a sitios externos y no implican una alianza con IGUA.DEV. Priorizamos las fuentes de quienes crean las herramientas.',
               )}
             </p>
-            <span>{t('Enlaces revisados el 7 de noviembre de 2026.')}</span>
+            <p>{t('Enlaces revisados el 7 de noviembre de 2026.')}</p>
           </div>
         </section>
       </div>

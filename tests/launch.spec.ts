@@ -84,9 +84,25 @@ test('protects member and administrative routes without credentials', async ({ p
   const cron = await request.get('/api/jobs/email');
   expect(cron.status()).toBe(401);
 });
-test('filters and searches Stellar resources in English', async ({ page }) => {
+test('filters and searches Stellar resources in English', async ({ page, isMobile }) => {
+  const topicToggle = page.locator('summary').getByText('Resource topics', { exact: true });
   await page.goto('/en/recursos');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  const paletteTrigger = page.getByRole('button', { name: 'Open resource palette' });
+  if (isMobile) await paletteTrigger.click();
+  else await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog', { name: 'Search resources' });
+  await expect(palette).toBeVisible();
+  const paletteInput = palette.getByRole('searchbox');
+  await expect(paletteInput).toBeFocused();
+  await expect(paletteInput).toHaveCSS('outline-style', 'none');
+  await expect(palette.getByRole('list', { name: 'Suggested resources' })).toBeVisible();
+  if (isMobile) await palette.getByRole('button', { name: 'Close' }).click();
+  else await page.keyboard.press('Escape');
+  await expect(palette).toBeHidden();
+
+  if (isMobile) await topicToggle.click();
   await page.getByRole('link', { name: 'Blockchain 2', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/recursos\?tema=blockchain$/);
 
@@ -101,6 +117,7 @@ test('filters and searches Stellar resources in English', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Stellar Developer Docs' })).toBeVisible();
   await page.getByRole('link', { name: 'Clear search and filters' }).click();
   await expect(page).toHaveURL(/\/en\/recursos$/);
+  if (isMobile) await topicToggle.click();
   await expect(page.getByRole('link', { name: /^All \d+$/ })).toHaveAttribute(
     'aria-current',
     'page',
