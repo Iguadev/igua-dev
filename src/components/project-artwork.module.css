@@ -1,0 +1,43 @@
+.cover,
+.brand {
+  position: relative;
+  min-block-size: 0;
+  overflow: clip;
+}
+
+.cover {
+  margin: 0.55rem 0.55rem 0;
+  border-radius: calc(var(--panel-radius) - 0.55rem);
+  background: var(--background);
+}
+
+.cover img {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.brand {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  background: linear-gradient(
+    154deg,
+    color-mix(in srgb, var(--tint) 35%, var(--card)),
+    color-mix(in srgb, var(--tint) 12%, var(--card)) 60%,
+    var(--card)
+  );
+}
+
+.brand img {
+  inline-size: min(82%, 10.25rem);
+  block-size: auto;
+  pointer-events: none;
+}
+
+.brand span {
+  color: var(--foreground);
+  font-size: clamp(0.68rem, 1.3vw, 0.84rem);
+  font-weight: 600;
+}

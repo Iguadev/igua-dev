@@ -16,10 +16,7 @@ export default async function Guidelines() {
   const { t } = await getI18n();
   return (
     <div className="container page-content">
-      <PageIntro
-        label={t('Reglamento de la comunidad')}
-        title={t('Un espacio que cuidamos entre todos.')}
-      >
+      <PageIntro title={t('Un espacio que cuidamos entre todos.')}>
         <p>
           {t(
             'Estas reglas acompañan nuestra forma de aprender, compartir y colaborar. Participar en IGUA.DEV implica respetarlas, tanto en persona como en línea.',

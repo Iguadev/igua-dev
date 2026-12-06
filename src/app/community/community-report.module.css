@@ -1,0 +1,58 @@
+.report {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-block-start: var(--community-section-gap, clamp(3rem, 6vw, 5rem));
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--community-card-gap, 1rem);
+}
+
+.action {
+  --tone: var(--primary);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+  min-block-size: clamp(5.75rem, 9vw, 7.25rem);
+  padding: var(--community-card-pad, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.action[data-tone='ochre'] {
+  --tone: var(--ochre);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--compact-radius);
+  background: color-mix(in srgb, var(--tone) 13%, var(--card));
+  color: var(--tone);
+}
+
+.arrow {
+  color: var(--tone);
+}
+
+.action:is(:hover, :focus-visible) {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 6%, var(--card));
+}
+
+@media (min-width: 40rem) {
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,102 @@
+.footer {
+  background: linear-gradient(to bottom, transparent, var(--background));
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.main {
+  display: grid;
+  gap: clamp(0.875rem, 3vw, 2rem);
+  padding-block: clamp(1.125rem, 2.7vw, 2rem);
+}
+
+.brand {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.brand a {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.brand :global(.wordmark) {
+  inline-size: 9rem;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.brand p {
+  color: inherit;
+  line-height: 1.5;
+}
+
+.links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 0 1rem;
+}
+
+.links a {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: 2.5rem;
+  padding-block: 0.35rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.links a:is(:hover, :focus-visible) {
+  color: var(--primary);
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.25rem;
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.bottom > span {
+  padding-block: 0.5rem;
+}
+
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.25rem;
+}
+
+.social a {
+  display: grid;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  border-radius: var(--compact-radius);
+  cursor: pointer;
+}
+
+.social a:is(:hover, :focus-visible) {
+  color: var(--primary);
+}
+
+@media (min-width: 48rem) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  }
+}
+
+@media (min-width: 60rem) {
+  .links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

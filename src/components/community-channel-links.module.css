@@ -1,0 +1,56 @@
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+
+.strip > .title {
+  color: var(--foreground);
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.link {
+  --channel: #5865f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--channel) 55%, var(--border));
+  border-radius: var(--compact-radius);
+  background: color-mix(in srgb, var(--channel) 14%, var(--card));
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.link[data-channel='WhatsApp'] {
+  --channel: #25d366;
+}
+
+.link svg {
+  flex: none;
+  color: color-mix(in srgb, var(--channel) 75%, var(--foreground));
+}
+
+.link:is(:hover, :focus-visible) {
+  border-color: var(--channel);
+  background: color-mix(in srgb, var(--channel) 23%, var(--card));
+}

@@ -4,25 +4,10 @@ export function CollectionSkeleton({
   kind,
   label,
 }: {
-  kind: 'event' | 'program' | 'project';
+  kind: 'program' | 'project';
   label: string;
 }) {
   const cards = {
-    event: (
-      <>
-        <div className="event-art">
-          <Skeleton className="size-11" />
-          <Skeleton className="h-8 w-20" />
-        </div>
-        <div className="event-card-body">
-          <Skeleton className="mb-4 h-7 w-32" />
-          <Skeleton className="mb-4 h-7 w-4/5" />
-          <Skeleton className="mb-2 h-5 w-3/5" />
-          <Skeleton className="mb-2 h-5 w-1/2" />
-          <Skeleton className="mt-4 h-5 w-28" />
-        </div>
-      </>
-    ),
     program: (
       <>
         <div className="program-top">

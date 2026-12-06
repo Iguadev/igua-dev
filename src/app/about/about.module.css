@@ -1,0 +1,330 @@
+.page {
+  --card-gap: clamp(0.75rem, 1.4vw, 1.125rem);
+  --card-pad: clamp(1.25rem, 3vw, 2.25rem);
+  --section-gap: clamp(3rem, 7vw, 6rem);
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  display: grid;
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  padding-block: var(--public-heading-gap) clamp(1.75rem, 4vw, 3.25rem);
+}
+
+.hero h1 {
+  max-inline-size: 23ch;
+  font-size: clamp(2.125rem, 1.2rem + 3.45vw, 4.5rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.heroAside {
+  display: grid;
+  align-self: end;
+  justify-items: start;
+  gap: 0.75rem;
+  max-inline-size: 36ch;
+}
+
+.heroAside p {
+  font-size: clamp(1rem, 0.92rem + 0.3vw, 1.2rem);
+  line-height: 1.6;
+}
+
+.page h2 {
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.65rem);
+  font-weight: 630;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.page h3 {
+  font-size: clamp(1.075rem, 0.9rem + 0.5vw, 1.4rem);
+  font-weight: 620;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: pretty;
+}
+
+.page p {
+  color: var(--muted-foreground);
+}
+
+.mosaic,
+.principles {
+  display: grid;
+  gap: var(--card-gap);
+}
+
+.panel {
+  min-inline-size: 0;
+  padding: var(--card-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+
+.story {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 13%, var(--card)), var(--card) 75%);
+}
+
+.symbol {
+  display: block;
+  inline-size: clamp(2.75rem, 5vw, 3.875rem);
+  block-size: auto;
+  margin-block-end: 0.25rem;
+}
+
+.storyText {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 64ch;
+  line-height: 1.65;
+}
+
+.storyBody {
+  white-space: pre-line;
+}
+
+.frontier {
+  align-self: start;
+  padding: 0;
+  overflow: clip;
+  background: color-mix(in srgb, var(--earth) 9%, var(--card));
+}
+
+.frontier :global(.frontier-map) {
+  max-inline-size: none;
+}
+
+.frontier :global(.frontier-landscape) {
+  mask-image: none;
+}
+
+.frontier :global(.frontier-city) {
+  border-radius: 3px;
+}
+
+.frontier > p {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.8rem 1rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+.frontier > p svg {
+  flex: none;
+  color: var(--sand);
+}
+
+.page [data-tone] {
+  --tone: var(--primary);
+}
+
+.page [data-tone='ochre'] {
+  --tone: var(--ochre);
+}
+
+.page [data-tone='earth'] {
+  --tone: var(--earth);
+}
+
+.page [data-tone='sand'] {
+  --tone: var(--sand);
+}
+
+.note {
+  container: about-note / inline-size;
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+.noteIcon,
+.principleIcon {
+  color: var(--tone);
+}
+
+.noteBody {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  line-height: 1.65;
+}
+
+.page :global(.text-link) {
+  min-block-size: 2.75rem;
+}
+
+.page :global(.text-link) svg {
+  flex: none;
+}
+
+.values,
+.faq,
+.callout {
+  margin-block-start: var(--section-gap);
+}
+
+.channels {
+  margin-block-start: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.principles {
+  margin-block-start: 1.25rem;
+}
+
+.principle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.principle p,
+.callout p {
+  margin-block-start: 0.5rem;
+  line-height: 1.6;
+}
+
+.faq {
+  display: grid;
+  gap: clamp(1.25rem, 4vw, 3rem);
+}
+
+.faq h2 {
+  margin-block-end: 0.75rem;
+}
+
+.questions {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.questions details {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 3.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.questions summary svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.questions details[open] svg {
+  rotate: 45deg;
+}
+
+.questions details:has(summary:is(:hover, :focus-visible)),
+.questions details[open] {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+
+.questions p {
+  max-inline-size: 68ch;
+  padding: 0 1rem 1rem;
+  line-height: 1.65;
+}
+
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.callout p {
+  max-inline-size: 65ch;
+}
+
+.callout a {
+  white-space: normal;
+}
+
+@container about-note (inline-size > 21rem) {
+  .noteBody {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (min-width: 32rem) {
+  .principles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .principle {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    row-gap: 1.75rem;
+    min-block-size: 10rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .heroAside {
+    padding-block-end: 0.25rem;
+  }
+
+  .mosaic {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .story {
+    grid-column: span 7;
+  }
+
+  .frontier {
+    grid-column: span 5;
+  }
+
+  .note {
+    grid-column: span 6;
+  }
+
+  .faq {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .principles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
