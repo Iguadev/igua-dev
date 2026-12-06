@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { Suspense } from 'react';
 import {
   ArrowUpRight,
   BriefcaseBusiness,
@@ -11,10 +12,10 @@ import {
 import Link from '@/components/localized-link';
 import { ProfilePhoto } from '@/components/profile-photo';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { requireMember } from '@/features/auth/guards';
 import { ownMemberTicket } from '@/features/members/directory';
 import { getI18n } from '@/lib/i18n/server';
+import { CampusBanner } from '../campus-banner';
 import { ProfileEditor } from '../settings/profile-editor';
 import { ProfileVisibility } from './profile-visibility';
 import styles from './profile.module.css';
@@ -40,12 +41,6 @@ export default async function Profile({
     return <ProfileEditor member={member} next={typeof next === 'string' ? next : undefined} />;
   }
 
-  const [{ data: avatar }, ticket] = await Promise.all([
-    profile.avatar_path
-      ? member.client.storage.from('avatars').createSignedUrl(profile.avatar_path, 3600)
-      : { data: null },
-    ownMemberTicket(member.user.id).catch(() => null),
-  ]);
   const displayName: unknown = profile.display_name;
   const name = typeof displayName === 'string' ? displayName.trim() : '';
   const initials = name
@@ -55,7 +50,6 @@ export default async function Profile({
     .join('')
     .toLocaleUpperCase();
   const bio = profile.bio?.trim();
-  const projects = ticket?.projects ?? [];
   const links = [
     { label: 'GitHub', href: profile.github_url, Icon: GitBranch },
     { label: 'LinkedIn', href: profile.linkedin_url, Icon: BriefcaseBusiness },
@@ -66,105 +60,147 @@ export default async function Profile({
 
   return (
     <>
-      <header className={styles.profileHeader}>
-        <div className={styles.cover} aria-hidden="true">
-          <Image
-            src="/campus/community.webp"
-            fill
-            alt=""
-            sizes="(max-width: 56rem) calc(100vw - 2rem), 75vw"
-            loading="eager"
-          />
-        </div>
-        <div className={styles.visibilityCorner}>
-          <ProfileVisibility publicProfile={profile.public_profile} />
-        </div>
-        <div className={styles.identity}>
-          <ProfilePhoto savedPhoto={avatar?.signedUrl} className={styles.avatar}>
-            <span className={styles.avatarFace} aria-hidden="true">
-              {avatar?.signedUrl ? (
-                <Image src={avatar.signedUrl} width={104} height={104} alt="" unoptimized />
-              ) : (
-                initials || <UserRound size={28} />
-              )}
-            </span>
-          </ProfilePhoto>
-          <div className={styles.identityText}>
-            <h1>{name || t('Mi perfil')}</h1>
-            {profile.city && (
-              <span className={styles.location}>
-                <MapPin size={16} aria-hidden="true" />
-                <span>{profile.city}</span>
-              </span>
-            )}
-          </div>
-          <Button variant="outline" size="sm" className={styles.editAction} asChild>
-            <Link href="/dashboard/settings?tab=perfil">
-              <Pencil size={16} data-icon="inline-start" aria-hidden="true" />
-              {t('Editar perfil')}
-            </Link>
-          </Button>
-        </div>
-      </header>
+      <CampusBanner section="profile" title={t('Mi perfil')}>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/dashboard/settings?tab=perfil">
+            <Pencil size={16} data-icon="inline-start" aria-hidden="true" />
+            {t('Editar perfil')}
+          </Link>
+        </Button>
+      </CampusBanner>
 
       <div className={styles.layout}>
-        <div className={styles.column}>
-          <section className={styles.section} aria-labelledby="profile-about-title">
-            <h2 id="profile-about-title">{t('Sobre mí')}</h2>
-            <Card>
-              <CardContent>
-                <p className={bio ? styles.bio : styles.empty}>
-                  {bio || t('Todavía no agregaste una descripción.')}
+        <section className={styles.panel} aria-labelledby="profile-name">
+          <div className={styles.identity}>
+            <Suspense
+              fallback={
+                <span className={styles.avatar}>
+                  <AvatarFace initials={initials} />
+                </span>
+              }
+            >
+              <ProfileAvatar
+                client={member.client}
+                avatarPath={profile.avatar_path}
+                initials={initials}
+              />
+            </Suspense>
+            <div className={styles.identityText}>
+              <h2 id="profile-name">{name || t('Datos del perfil')}</h2>
+              {profile.city && (
+                <p className={styles.location}>
+                  <MapPin size={16} aria-hidden="true" />
+                  <span>{profile.city}</span>
                 </p>
-              </CardContent>
-            </Card>
-          </section>
-          {projects.length > 0 && (
-            <section className={styles.section} aria-labelledby="profile-projects-title">
-              <h2 id="profile-projects-title">{t('Proyectos publicados')}</h2>
-              <Card className={styles.linkCard}>
-                <ul className={styles.links} role="list">
-                  {projects.map(({ slug, title }) => (
-                    <li key={slug}>
-                      <Link href={'/projects/' + slug} className={styles.projectLink}>
-                        <span>{title}</span>
-                        <ArrowUpRight size={16} aria-hidden="true" />
-                      </Link>
+              )}
+            </div>
+          </div>
+          <div className={styles.details}>
+            <div className={styles.detail}>
+              <h3>{t('Sobre mí')}</h3>
+              <p className={bio ? styles.bio : styles.muted}>
+                {bio || t('Todavía no agregaste una descripción.')}
+              </p>
+            </div>
+            <div className={styles.detail}>
+              <h3>{t('Enlaces')}</h3>
+              {links.length ? (
+                <ul className={styles.socialLinks} role="list">
+                  {links.map(({ label, href, Icon }) => (
+                    <li key={label}>
+                      <a href={href} target="_blank" rel="noreferrer">
+                        <Icon size={16} aria-hidden="true" />
+                        <span>
+                          {label}
+                          <span className="sr-only"> {t('Abre en una pestaña nueva.')}</span>
+                        </span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
                     </li>
                   ))}
                 </ul>
-              </Card>
-            </section>
-          )}
-        </div>
-        <section className={styles.section} aria-labelledby="profile-links-title">
-          <h2 id="profile-links-title">{t('Enlaces')}</h2>
-          {links.length ? (
-            <Card className={styles.linkCard}>
-              <ul className={styles.links} role="list">
-                {links.map(({ label, href, Icon }) => (
-                  <li key={label}>
-                    <a href={href} target="_blank" rel="noreferrer" className={styles.externalLink}>
-                      <Icon size={17} aria-hidden="true" />
-                      <span>
-                        {label}
-                        <span className="sr-only"> {t('Abre en una pestaña nueva.')}</span>
-                      </span>
-                      <ArrowUpRight size={16} aria-hidden="true" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent>
-                <p className={styles.empty}>{t('Todavía no agregaste enlaces.')}</p>
-              </CardContent>
-            </Card>
-          )}
+              ) : (
+                <p className={styles.muted}>{t('Todavía no agregaste enlaces.')}</p>
+              )}
+            </div>
+          </div>
         </section>
+        <div className={styles.column}>
+          <section
+            className={`${styles.panel} ${styles.visibility}`}
+            aria-labelledby="profile-visibility-title"
+          >
+            <div className={styles.visibilityHeading}>
+              <h2 id="profile-visibility-title">{t('Visibilidad del perfil')}</h2>
+              <ProfileVisibility publicProfile={profile.public_profile} />
+            </div>
+            <p className={styles.muted}>
+              {t(
+                'El directorio puede mostrar tu nombre, ciudad, descripción, GitHub y proyectos publicados si tu perfil es público.',
+              )}
+            </p>
+          </section>
+          <Suspense fallback={null}>
+            <PublishedProjects memberId={member.user.id} heading={t('Proyectos publicados')} />
+          </Suspense>
+        </div>
       </div>
     </>
+  );
+}
+
+async function ProfileAvatar({
+  client,
+  avatarPath,
+  initials,
+}: {
+  client: Awaited<ReturnType<typeof requireMember>>['client'];
+  avatarPath?: string | null;
+  initials: string;
+}) {
+  const { data } = avatarPath
+    ? await client.storage.from('avatars').createSignedUrl(avatarPath, 3600)
+    : { data: null };
+
+  return (
+    <ProfilePhoto savedPhoto={data?.signedUrl} className={styles.avatar}>
+      <AvatarFace initials={initials} photo={data?.signedUrl} />
+    </ProfilePhoto>
+  );
+}
+
+function AvatarFace({ initials, photo }: { initials: string; photo?: string }) {
+  return (
+    <span className={styles.avatarFace} aria-hidden="true">
+      {photo ? (
+        <Image src={photo} width={104} height={104} alt="" unoptimized />
+      ) : (
+        initials || <UserRound size={28} />
+      )}
+    </span>
+  );
+}
+
+async function PublishedProjects({ memberId, heading }: { memberId: string; heading: string }) {
+  const ticket = await ownMemberTicket(memberId).catch(() => null);
+  if (!ticket?.projects.length) return null;
+
+  return (
+    <section
+      className={`${styles.panel} ${styles.projects}`}
+      aria-labelledby="profile-projects-title"
+    >
+      <h2 id="profile-projects-title">{heading}</h2>
+      <ul className={styles.projectLinks} role="list">
+        {ticket.projects.map(({ slug, title }) => (
+          <li key={slug}>
+            <Link href={'/projects/' + slug}>
+              <span>{title}</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
