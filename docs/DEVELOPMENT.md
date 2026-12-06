@@ -21,6 +21,10 @@ Use the CLI's local reset workflow only on a disposable local stack; it recreate
 
 `supabase/seed.sql` deliberately adds no fictional activity. The migration supplies only proposed program copy and technical interests. Automated tests create clearly fictional fixture identities/events inside disposable databases; these are never imported by application runtime or deployment.
 
+## Member area
+
+See [Mi espacio](CAMPUS.md) for the route map, data sources and authenticated checks. To exercise the real sign-in flow locally, configure Pollar Testnet for the local origin and connect to a disposable Supabase stack. [Pollar setup](DEPLOYMENT.md#pollar)
+
 ## Verification commands
 
 - `npm run typecheck`: strict TypeScript.

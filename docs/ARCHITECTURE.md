@@ -14,7 +14,7 @@ All public tables have RLS and explicit grants. Profiles contain no emails. Pref
 
 Privileged functions live in the non-exposed `private` schema with `search_path=''`. Public RPC wrappers are SECURITY INVOKER and explicit EXECUTE grants whitelist callers. The helper role lookup is SECURITY DEFINER to avoid recursive role-table RLS; it checks `auth.uid()` and reads database-owned role rows. Trigger functions are not executable by clients. The only intentionally anonymous privileged read is event availability, which returns an aggregate for a published event and no attendee identifiers.
 
-Projects can be saved only by their owner through `save_project`. Client-supplied ownership and publication status are ignored. An edit always returns to pending review, including edits of approved projects. Moderation requires a fresh database admin role. Only public published projects are listed on public pages. Project collaborator tables are included for future collaboration management; the initial UI supports owner editing and technology tags.
+Projects can be saved only by their owner through `save_project`. Client-supplied ownership and publication status are ignored. An edit always returns to pending review, including edits of approved projects. Moderation requires a fresh database admin role. Only public published projects are listed on public pages. The member area includes invitations by member code and a view of accepted collaborations. [Member area](CAMPUS.md)
 
 ## Registration transaction
 
@@ -41,4 +41,4 @@ Audit triggers retain action identifiers and statuses, not full records or email
 
 ## Expansion boundaries
 
-No microservices, fake social channels, public external affiliations, QR scanner, auto-broadcast newsletter, payment tier or provider provisioning is added. Programs and selected editorial content are database managed. Public UI ships Argentine Spanish (unprefixed), Brazilian Portuguese (`/pt`) and English (`/en`). Community-authored event and project bodies stay in their original language. Complete collaborator management, project cover upload, external event resources UI and partner logo uploads can extend the modeled fields when needed; current public pages intentionally use approved text rather than invented imagery.
+No microservices, fake social channels, public external affiliations, QR scanner, auto-broadcast newsletter, payment tier or provider provisioning is added. Programs and selected editorial content are database managed. Public UI ships Argentine Spanish (unprefixed), Brazilian Portuguese (`/pt`) and English (`/en`). Community-authored event and project bodies stay in their original language. Project cover upload, external event resources UI and partner logo uploads can extend the modeled fields when needed; current public pages intentionally use approved text rather than invented imagery.
