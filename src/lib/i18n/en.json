@@ -305,6 +305,8 @@
   "Navegación del campus": "Campus navigation",
   "Menú del campus": "Campus menu",
   "Cerrar menú del campus": "Close campus menu",
+  "Expandir menú lateral": "Expand sidebar",
+  "Plegar menú lateral": "Collapse sidebar",
   "Volver al sitio": "Back to the site",
   "Menú de la cuenta": "Account menu",
   "Ajustes": "Settings",
@@ -1157,5 +1159,7 @@
   "Volver a proyectos": "Back to projects",
   "Sobre el proyecto": "About the project",
   "Tecnologías": "Technologies",
-  "Ficha del proyecto": "Project details"
+  "Ficha del proyecto": "Project details",
+  "Aprendizaje": "Learning",
+  "Cursos": "Courses"
 }

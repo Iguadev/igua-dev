@@ -166,6 +166,8 @@
   "Navegación del campus": "Navegação do campus",
   "Menú del campus": "Menu do campus",
   "Cerrar menú del campus": "Fechar menu do campus",
+  "Expandir menú lateral": "Expandir menu lateral",
+  "Plegar menú lateral": "Recolher menu lateral",
   "Volver al sitio": "Voltar ao site",
   "Menú de la cuenta": "Menu da conta",
   "Tu cuenta": "Sua conta",
@@ -346,5 +348,7 @@
   "Elegí una foto de hasta 2 MB y describí qué muestra.": "Escolha uma foto de até 2 MB e descreva o que ela mostra.",
   "Ingresá un enlace válido de YouTube o Vimeo.": "Insira um link válido do YouTube ou Vimeo.",
   "No pudimos subir la foto.": "Não conseguimos enviar a foto.",
-  "Revisá el título y los horarios de la actividad.": "Revise o título e os horários da atividade."
+  "Revisá el título y los horarios de la actividad.": "Revise o título e os horários da atividade.",
+  "Aprendizaje": "Aprendizado",
+  "Cursos": "Cursos"
 }

@@ -68,7 +68,7 @@ export function DropdownMenuItem({
     <Menu.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        'flex min-h-10 cursor-default items-center gap-2 rounded-compact px-3 py-2 text-sm leading-snug wrap-anywhere outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:cursor-not-allowed data-disabled:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+        'flex min-h-10 cursor-pointer items-center gap-2 rounded-compact px-3 py-2 text-sm leading-snug wrap-anywhere outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:cursor-not-allowed data-disabled:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}
       {...props}

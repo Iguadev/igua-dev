@@ -305,6 +305,8 @@
   "Navegación del campus": "Navegação do campus",
   "Menú del campus": "Menu do campus",
   "Cerrar menú del campus": "Fechar menu do campus",
+  "Expandir menú lateral": "Expandir menu lateral",
+  "Plegar menú lateral": "Recolher menu lateral",
   "Volver al sitio": "Voltar ao site",
   "Menú de la cuenta": "Menu da conta",
   "Ajustes": "Configurações",
@@ -1157,5 +1159,7 @@
   "Volver a proyectos": "Voltar aos projetos",
   "Sobre el proyecto": "Sobre o projeto",
   "Tecnologías": "Tecnologias",
-  "Ficha del proyecto": "Ficha do projeto"
+  "Ficha del proyecto": "Ficha do projeto",
+  "Aprendizaje": "Aprendizado",
+  "Cursos": "Cursos"
 }
