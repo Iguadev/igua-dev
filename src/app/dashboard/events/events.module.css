@@ -2,28 +2,34 @@
 .group {
   display: grid;
   min-width: 0;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .section h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 650;
   line-height: 1.35;
+  letter-spacing: -0.02em;
 }
 
 .groups {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.75rem;
 }
 
 .group h3 {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 650;
   line-height: 1.4;
 }
 
+.group {
+  scroll-margin-block-start: 1rem;
+}
+
 .listCard {
+  overflow: clip;
   padding-block: 0;
   container-type: inline-size;
 }
@@ -35,15 +41,25 @@
 }
 
 .row {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 0.75rem;
-  padding: 1rem clamp(0.875rem, 3vw, var(--panel-padding));
+  padding: 1.125rem clamp(0.875rem, 3vw, var(--panel-padding));
 }
 
 .row + .row {
   border-block-start: 1px solid var(--border);
+}
+
+.row:has(.action:hover) {
+  background: var(--control-hover);
+}
+
+.row:focus-within {
+  outline: 2px solid var(--control-focus);
+  outline-offset: -2px;
 }
 
 .icon {
@@ -53,7 +69,12 @@
   place-items: center;
   border-radius: var(--compact-radius);
   background: var(--accent);
-  color: var(--accent-foreground);
+  color: var(--primary);
+}
+
+.listCard[data-historical] .icon {
+  background: var(--surface);
+  color: var(--muted-foreground);
 }
 
 .details {
@@ -63,7 +84,7 @@
 }
 
 .title {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 650;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -100,12 +121,34 @@
 }
 
 .row .action {
+  display: flex;
   grid-column: 2;
+  min-height: 2.5rem;
   min-width: 0;
   max-width: 100%;
+  align-items: center;
   justify-self: start;
-  white-space: normal;
+  gap: 0.375rem;
+  padding-inline: 0.375rem;
+  margin-inline-start: -0.375rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.action::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.action > svg {
+  flex: none;
+}
+
+.action:focus-visible {
+  outline: none;
 }
 
 @container (min-width: 33rem) {
@@ -116,5 +159,6 @@
 
   .row .action {
     grid-column: auto;
+    margin-inline-start: 0;
   }
 }
