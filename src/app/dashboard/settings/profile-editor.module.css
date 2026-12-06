@@ -1,4 +1,5 @@
 .editor {
+  container-type: inline-size;
   min-width: 0;
 }
 
@@ -17,8 +18,28 @@
   min-width: 0;
   padding: 0.875rem clamp(0.875rem, 2vw, 1.25rem) 1.25rem;
   gap: 1rem;
+  border: 1px solid var(--border);
   border-radius: var(--panel-radius);
   background: var(--card);
+}
+
+.editGrid,
+.editColumn {
+  display: grid;
+  min-inline-size: 0;
+  align-items: start;
+  align-content: start;
+  gap: 1rem;
+}
+
+@container (min-width: 52rem) {
+  .editGrid {
+    grid-template-columns: minmax(0, 1.43fr) minmax(0, 1fr);
+  }
+}
+
+.form .group legend {
+  padding-inline: 0.25rem;
 }
 
 .form .group legend,
@@ -41,6 +62,7 @@
 
 .checks,
 .links,
+.identityFields,
 .activityChoices,
 .form :global(.form-row) {
   display: grid;
@@ -56,17 +78,6 @@
   overflow-wrap: anywhere;
 }
 
-.editor .disclosure > summary {
-  padding-inline: clamp(0.875rem, 2vw, 1.25rem);
-  font-size: 1rem;
-}
-
-.details {
-  display: grid;
-  gap: 1.375rem;
-  padding: 0.875rem clamp(0.125rem, 1vw, 0.5rem) 0.625rem;
-}
-
 .form .detailGroup {
   display: grid;
   min-width: 0;
@@ -77,6 +88,17 @@
 
 .form .detailGroup legend {
   padding: 0;
+}
+
+.editor .detailGroup {
+  padding: 0.875rem clamp(0.875rem, 2vw, 1.25rem) 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+
+.editor .detailGroup legend {
+  padding-inline: 0.25rem;
 }
 
 .step {

@@ -1,9 +1,10 @@
 import type { requireMember } from '@/features/auth/guards';
 import { getI18n } from '@/lib/i18n/server';
 import { LockKeyhole } from 'lucide-react';
+import { cache } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SelectField } from '@/components/ui/choice-field';
 import { CheckboxField, InputField, TextareaField } from '@/components/ui/field';
-import { Disclosure } from '@/components/ui/disclosure';
 import { ProfileLocationFields } from '@/components/profile-location-fields';
 import { saveProfile } from '@/features/members/actions';
 import { decodeProfileActivities } from '@/features/members/activities';
@@ -12,6 +13,17 @@ import { ProfileOnboardingForm } from '../profile/profile-onboarding-form';
 import { ProfileActivitiesField } from './profile-activities-field';
 import { ProfileEditForm } from './profile-edit-form';
 import styles from './profile-editor.module.css';
+
+export const getSettingsPreferences = cache(
+  async (member: Awaited<ReturnType<typeof requireMember>>) => {
+    const { data } = await member.client
+      .from('member_preferences')
+      .select('*')
+      .eq('member_id', member.user.id)
+      .single();
+    return data;
+  },
+);
 
 export async function ProfileEditor({
   member,
@@ -25,10 +37,16 @@ export async function ProfileEditor({
   const [interests, selected, preferences] = await Promise.all([
     member.client.from('interests').select('id,name').order('name'),
     member.client.from('member_interests').select('interest_id').eq('member_id', member.user.id),
-    member.client.from('member_preferences').select('*').eq('member_id', member.user.id).single(),
+    getSettingsPreferences(member),
   ]);
-  if (interests.error || selected.error || preferences.error)
-    throw new Error('Could not load profile');
+  if (interests.error || selected.error || !preferences) {
+    if (!p?.onboarded) throw new Error('Could not load profile');
+    return (
+      <Alert tone="destructive">
+        <AlertDescription>{t('No pudimos cargar este espacio.')}</AlertDescription>
+      </Alert>
+    );
+  }
   const interestIds = new Set(selected.data.map(({ interest_id }) => interest_id));
 
   const basics = (
@@ -37,41 +55,43 @@ export async function ProfileEditor({
       <p className={styles.hint} id="profile-required-help">
         {t('Nombre, país y ciudad son obligatorios.')}
       </p>
-      <InputField
-        id="display_name"
-        name="display_name"
-        label={t('¿Cómo te llamás?')}
-        defaultValue={p?.display_name}
-        required
-        minLength={2}
-        maxLength={80}
-        autoComplete="nickname"
-      />
+      <div className={styles.identityFields}>
+        <InputField
+          id="display_name"
+          name="display_name"
+          label={t('¿Cómo te llamás?')}
+          defaultValue={p?.display_name}
+          required
+          minLength={2}
+          maxLength={80}
+          autoComplete="nickname"
+        />
+        <SelectField
+          name="experience"
+          label={t('Tu experiencia')}
+          defaultValue={p?.experience || 'starting'}
+          options={[
+            { value: 'starting', label: t('Estoy empezando') },
+            { value: 'student', label: t('Estudiante') },
+            { value: 'junior', label: 'Junior' },
+            { value: 'mid', label: t('Intermedia') },
+            { value: 'senior', label: t('Avanzada') },
+          ]}
+        />
+      </div>
       <ProfileLocationFields
         countries={countryOptions(language)}
-        savedCountry={savedCountryCode(preferences.data.country)}
+        savedCountry={savedCountryCode(preferences.country)}
         savedCity={p?.city || null}
-      />
-      <SelectField
-        name="experience"
-        label={t('Tu experiencia')}
-        defaultValue={p?.experience || 'starting'}
-        options={[
-          { value: 'starting', label: t('Estoy empezando') },
-          { value: 'student', label: t('Estudiante') },
-          { value: 'junior', label: 'Junior' },
-          { value: 'mid', label: t('Intermedia') },
-          { value: 'senior', label: t('Avanzada') },
-        ]}
       />
     </fieldset>
   );
   const activities = (
     <ProfileActivitiesField
       initial={decodeProfileActivities(
-        preferences.data.activities,
-        preferences.data.other_activity,
-        preferences.data.activity_order,
+        preferences.activities,
+        preferences.other_activity,
+        preferences.activity_order,
       )}
     />
   );
@@ -142,8 +162,9 @@ export async function ProfileEditor({
         </>
       )}
       <CheckboxField
+        key={String(preferences.updates)}
         name="updates"
-        defaultChecked={preferences.data.updates}
+        defaultChecked={preferences.updates}
         label={t('Quiero recibir novedades de la comunidad. Puedo cambiarlo cuando quiera.')}
       />
     </fieldset>
@@ -201,20 +222,22 @@ export async function ProfileEditor({
 
   return (
     <div className={styles.editor}>
-      <ProfileEditForm action={saveProfile} className={styles.form}>
-        {basics}
-        {activities}
-        <Disclosure
-          label={t('Detalles del perfil y preferencias (opcional)')}
-          open
-          className={styles.disclosure}
-        >
-          <div className={styles.details}>
-            {interestFields}
+      <ProfileEditForm
+        action={saveProfile}
+        savedUpdates={preferences.updates}
+        className={styles.form}
+      >
+        <div className={styles.editGrid}>
+          <div className={styles.editColumn}>
+            {basics}
             {links}
+          </div>
+          <div className={styles.editColumn}>
+            {activities}
+            {interestFields}
             {visibility}
           </div>
-        </Disclosure>
+        </div>
       </ProfileEditForm>
     </div>
   );
