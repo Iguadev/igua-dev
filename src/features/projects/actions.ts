@@ -1,6 +1,6 @@
 'use server';
 import { z } from 'zod';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { requireMember, requireStaff } from '@/features/auth/guards';
 import { projectSchema } from '@/lib/validation';
 import { slugify } from '@/lib/utils';
@@ -38,6 +38,7 @@ export async function saveProject(_state: FormState, form: FormData): Promise<Fo
     return {
       message: 'No pudimos guardar el proyecto. Verificá que te pertenezca e intentá nuevamente.',
     };
+  updateTag('public-project');
   revalidatePath('/dashboard/projects');
   revalidatePath('/projects');
   return {
@@ -72,6 +73,7 @@ export async function reviewProject(_state: FormState, form: FormData): Promise<
   if (error?.message === 'REPOSITORY_PUBLISHED')
     return { message: 'Ya hay un proyecto público aprobado para este repositorio de GitHub.' };
   if (error) return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+  updateTag('public-project');
   revalidatePath('/', 'layout');
   return { ok: true, message: 'Cambio guardado.' };
 }

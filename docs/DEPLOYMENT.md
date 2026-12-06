@@ -43,11 +43,24 @@ where sent_at is null and attempts >= 8;
 
 Investigate delivery configuration before resetting `attempts` and `lease_until` for specific IDs. Alert on backlog/exhausted attempts. There is no claim of automatic notification delivery before Resend and the scheduler are connected.
 
+### Mail DNS for iguazu.dev
+
+Publish records in the authoritative Vercel DNS zone for `iguazu.dev`. Check the envelope sender domains of every legitimate sender before changing SPF or DMARC.
+
+- If the domain and its subdomains send no mail, publish `TXT @ "v=spf1 -all"` and `TXT _dmarc "v=DMARC1; p=reject"`. [Guidance for domains without mail](https://www.ncsc.gov.uk/blog-post/protecting-parked-domains)
+- Before enabling Resend, publish the SPF and MX records for its configured return-path subdomain and the DKIM record shown in the Resend dashboard. Keep one SPF record per hostname. The apex can keep `v=spf1 -all` if no sender uses it as the envelope sender. [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction)
+- If mail is already in use and alignment is unverified, start with `TXT _dmarc "v=DMARC1; p=none"` and add `rua` only for an approved reporting mailbox. Confirm SPF or DKIM alignment for each legitimate sender in delivered messages, then move to `p=quarantine` and `p=reject`. Verify the published TXT records for the apex, `_dmarc`, and the configured SPF and DKIM hostnames. [DMARC rollout guidance](https://www.ncsc.gov.uk/collection/email-security-and-anti-spoofing/recommended-implementation-plan)
+
 ## Vercel / observability
 
 The public origin is **https://www.iguazu.dev**. Point both `iguazu.dev` and `www.iguazu.dev` at the Vercel project; the app 308s the apex host to `www`. Import the repository as a Next.js project and use `npm ci`, `npm run build`. Choose a supported Node runtime >=22.12 (prefer current LTS). Set `NEXT_PUBLIC_SITE_URL=https://www.iguazu.dev` on Production so Open Graph and auth redirects match. Sitemap and robots already hard-code that origin. After deploy, submit `https://www.iguazu.dev/sitemap.xml` in Search Console. Add remaining environment variables separately for preview and production, with distinct Supabase projects where practical. Do not expose production credentials in preview builds.
 
 Set Sentry DSN and optional build token/org/project to enable instrumentation and sourcemaps. Sentry 11 uses `@sentry/nextjs/config` and granular `dataCollection`; this app disables collection of users, cookies, headers, bodies, query strings, database payloads and stack variables. Vercel Analytics activates only on Vercel. Verify actual monitoring events and ensure sensitive data is scrubbed before enabling production traffic.
+
+### Brand domain and HTTPS
+
+- Register `igua.dev` under the community's registrar account after confirming availability, price, and renewal settings. Once a TLS certificate is active, configure a permanent redirect to `https://www.iguazu.dev` that preserves paths and query strings. If the alias has no mail service, apply the no-mail SPF and DMARC records to its own DNS zone. [Vercel registrar and domain setup](https://vercel.com/docs/domains/registrar-api)
+- After deploying HSTS, check both `https://iguazu.dev/` and `https://www.iguazu.dev/` for `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, including the apex redirect response. Confirm the first redirect from HTTP upgrades to HTTPS on the same host. `iguazu.dev` already inherits browser preloading from `.dev`. [HSTS preload status](https://hstspreload.org/api/v2/status?domain=iguazu.dev)
 
 ## Before opening registration
 
