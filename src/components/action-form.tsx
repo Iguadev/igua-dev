@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Button } from './ui/button';
 import { motion, useReducedMotion } from 'motion/react';
+import { Check } from 'lucide-react';
 export type FormState = { ok?: boolean; message?: string };
 export type FormAction = (state: FormState, form: FormData) => Promise<FormState>;
 export function ActionForm({
@@ -22,6 +23,7 @@ export function ActionForm({
   danger = false,
   preserveDraftOnError = false,
   showSubmit = true,
+  showSaveProgress = false,
   onInvalidCapture,
   validateSubmit,
 }: {
@@ -33,6 +35,7 @@ export function ActionForm({
   danger?: boolean;
   preserveDraftOnError?: boolean;
   showSubmit?: boolean;
+  showSaveProgress?: boolean;
   onInvalidCapture?: ComponentProps<'form'>['onInvalidCapture'];
   validateSubmit?: (form: HTMLFormElement) => boolean;
 }) {
@@ -69,7 +72,7 @@ export function ActionForm({
       className={`form ${className}`}
     >
       {children}
-      {state.message && (
+      {state.message && (!showSaveProgress || (!pending && !state.ok)) && (
         <motion.div
           ref={focusError ? errorRef : undefined}
           initial={{ opacity: reduced || focusError ? 1 : 0 }}
@@ -90,8 +93,23 @@ export function ActionForm({
           disabled={disabled}
           pending={pending}
         >
-          {pending ? t('Un momento…') : t(submit)}
+          {pending ? t(showSaveProgress ? 'Guardando…' : 'Un momento…') : t(submit)}
         </Button>
+      )}
+      {showSaveProgress && (
+        <div
+          role="status"
+          className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground"
+        >
+          {pending ? (
+            <span className={showSubmit ? 'sr-only' : undefined}>{t('Guardando…')}</span>
+          ) : state.ok ? (
+            <>
+              <Check size={16} aria-hidden="true" />
+              {t(state.message ?? 'Cambio guardado.')}
+            </>
+          ) : null}
+        </div>
       )}
     </form>
   );

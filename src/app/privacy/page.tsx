@@ -15,10 +15,7 @@ export default async function Privacy() {
   const { t, language } = await getI18n();
   return (
     <div className="container page-content">
-      <PageIntro
-        label={t('Tus datos, tus decisiones')}
-        title={t('Privacidad desde el primer día.')}
-      />
+      <PageIntro title={t('Privacidad desde el primer día.')} />
       <div className="prose">
         <p>
           {t(
@@ -49,6 +46,11 @@ export default async function Privacy() {
           )}
         </p>
         <h2>{t('Proveedores técnicos.')}</h2>
+        <p>
+          {t(
+            'Contamos las visitas a páginas públicas por día. Este conteo guarda el total diario sin identificar a quienes visitan el sitio.',
+          )}
+        </p>
         <p>
           {t(
             'La plataforma está preparada para usar Supabase en autenticación, base de datos y archivos; Resend para emails; Vercel para alojamiento y mediciones agregadas; Sentry para registrar errores técnicos. Estos servicios se conectarán antes de habilitar el registro. No se envían a monitoreo los datos de formularios ni información personal de manera intencional.',

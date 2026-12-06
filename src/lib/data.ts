@@ -41,6 +41,7 @@ export const resourceCatalog = cache(async function resourceCatalog(): Promise<
   return [...databaseResources, ...resources.filter(({ id }) => !databaseIds.has(id))];
 });
 
+export type EventModality = 'in_person' | 'online' | 'hybrid';
 export type Event = {
   id: string;
   slug: string;
@@ -51,6 +52,7 @@ export type Event = {
   starts_at: string;
   ends_at: string;
   time_zone: string;
+  modality?: EventModality | null;
   venue_id: string | null;
   capacity: number;
   status: string;
@@ -67,6 +69,7 @@ export type Project = {
   description: string;
   github_url: string | null;
   demo_url: string | null;
+  cover_path?: string | null;
   owner_id: string;
   status: string;
   visibility: string;
@@ -141,6 +144,48 @@ export const projects = cache(async function projects() {
   if (error) throw new Error('Could not load projects');
   return (data ?? []) as Project[];
 });
+
+export const projectsPerPage = 20;
+
+export const publicProjectPage = cache(async function publicProjectPage(
+  page: number,
+): Promise<{ items: Project[]; total: number }> {
+  const client = publicDb('project');
+  if (!client) return { items: [], total: 0 };
+
+  const start = (page - 1) * projectsPerPage;
+  const end = start + projectsPerPage - 1;
+  if (!Number.isSafeInteger(end)) return { items: [], total: 0 };
+
+  const { data, count, error, status } = await client
+    .from('projects')
+    .select('*', { count: 'exact' })
+    .eq('status', 'published')
+    .eq('visibility', 'public')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(start, end)
+    .overrideTypes<Project[], { merge: false }>();
+  // PostgREST rejects offsets beyond the last row.
+  if (error && status !== 416) throw new Error('Could not load projects');
+  return { items: data ?? [], total: count ?? 0 };
+});
+
+export async function projectCoverUrls(projects: readonly Pick<Project, 'cover_path'>[]) {
+  const paths = [
+    ...new Set(projects.flatMap(({ cover_path }) => (cover_path ? [cover_path] : []))),
+  ];
+  const client = paths.length ? publicDb('project') : null;
+  const urls = new Map<string, string>();
+  if (!client) return urls;
+
+  const { data } = await client.storage.from('covers').createSignedUrls(paths, 600);
+  for (const { path, signedUrl } of data ?? []) {
+    if (path && signedUrl) urls.set(path, signedUrl);
+  }
+  return urls;
+}
+
 export const programs = cache(async function programs() {
   const client = publicDb('program');
   if (!client) return programIdeas;

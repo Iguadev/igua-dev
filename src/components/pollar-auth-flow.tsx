@@ -76,7 +76,7 @@ function PollarSession({
 }) {
   const { t } = useI18n();
   const { getClient, logout } = usePollar();
-  const [status, setStatus] = useState<'error' | 'account-conflict'>();
+  const [status, setStatus] = useState<'error' | 'account-conflict' | 'setup-required'>();
   const [pending, startTransition] = useTransition();
   const started = useRef(false);
 
@@ -98,7 +98,7 @@ function PollarSession({
             result = await signInWithPollar({ accessToken, proof }, next);
             if (!result) return;
           }
-          setStatus(result.status === 'account-conflict' ? 'account-conflict' : 'error');
+          setStatus(result.status === 'nonce' ? 'error' : result.status);
           return;
         }
       } catch {
@@ -116,6 +116,16 @@ function PollarSession({
   }, []);
 
   if (pending || !status) return <BrandLoader label={t('Estamos abriendo tu sesión…')} />;
+
+  if (status === 'setup-required') {
+    return (
+      <Alert tone="warning">
+        <AlertDescription>
+          {t('El inicio de sesión requiere actualizar la base de datos de IGUA.DEV.')}
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   return (
     <div className="grid min-w-0 gap-3">

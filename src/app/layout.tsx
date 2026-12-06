@@ -5,8 +5,10 @@ import { Permanent_Marker } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { siteUrl } from '@/lib/env';
+import { PublicPageView } from '@/components/public-page-view';
+import { publicPageViewsConfigured, siteUrl } from '@/lib/env';
 import './globals.css';
+import './public-motion.css';
 import { headers } from 'next/headers';
 import { getI18n } from '@/lib/i18n/server';
 import { languageTags } from '@/lib/i18n/routing';
@@ -76,6 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Header signedIn={!!user} />
           <main id="main">{children}</main>
           <Footer />
+          {publicPageViewsConfigured() && <PublicPageView />}
           {process.env.VERCEL && <Analytics />}
         </LanguageProvider>
       </body>

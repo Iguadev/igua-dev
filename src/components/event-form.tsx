@@ -1,33 +1,73 @@
 import { getI18n } from '@/lib/i18n/server';
+import { eventTimeZone } from '@/lib/utils';
 import { ActionForm, Field, TextArea } from './action-form';
 import { saveEvent } from '@/features/admin/actions';
 import type { Event } from '@/lib/data';
+import { EventModalityFields } from './event-modality-fields';
+
+const eventInputFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: eventTimeZone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+function eventInputDate(date: string | null | undefined) {
+  if (!date) return '';
+  const parts = Object.fromEntries(
+    eventInputFormatter.formatToParts(new Date(date)).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
 export async function EventForm({
   event,
   venues,
+  canPublish = false,
+  onlineUrl = '',
 }: {
   event?: Event;
   venues: { id: string; name: string }[];
+  canPublish?: boolean;
+  onlineUrl?: string;
 }) {
-  const { t, language } = await getI18n();
+  const { t } = await getI18n();
+  const dates = [
+    { key: 'starts_at', title: t('Inicio'), required: true },
+    { key: 'ends_at', title: t('Fin'), required: true },
+    { key: 'registration_opens_at', title: t('Apertura de inscripción (opcional)') },
+    { key: 'registration_closes_at', title: t('Cierre de inscripción (opcional)') },
+  ] as const;
   return (
-    <ActionForm action={saveEvent} submit={event ? t('Guardar evento') : t('Crear borrador')}>
+    <ActionForm
+      action={saveEvent}
+      submit={event ? t('Guardar evento') : t('Crear borrador')}
+      preserveDraftOnError
+      showSaveProgress
+    >
       {event && <input type="hidden" name="id" value={event.id} />}
-      <Field
-        name="title"
-        label={t('Título')}
-        defaultValue={event?.title}
-        required
-        minLength={3}
-        maxLength={150}
-      />
-      <Field
-        name="slug"
-        label={t('Slug único (minúsculas y guiones)')}
-        defaultValue={event?.slug}
-        required
-        maxLength={160}
-      />
+      {!event && <input type="hidden" name="status" value="draft" />}
+      <div className="form-row">
+        <Field
+          name="title"
+          label={t('Título')}
+          defaultValue={event?.title}
+          required
+          minLength={3}
+          maxLength={150}
+        />
+        <Field
+          name="slug"
+          label={t('Slug único (minúsculas y guiones)')}
+          defaultValue={event?.slug}
+          required
+          maxLength={160}
+        />
+      </div>
       <TextArea
         name="description"
         label={t('Descripción')}
@@ -42,66 +82,69 @@ export async function EventForm({
           label={t('Categoría')}
           defaultValue={event?.category}
           required
+          minLength={2}
           maxLength={60}
         />
-        <Field
-          name="capacity"
-          label={t('Capacidad')}
-          type="number"
-          defaultValue={event?.capacity || 30}
-          required
-        />
-      </div>
-      <div className="notice">
-        {t(
-          'Usá fechas ISO con zona horaria. Ejemplo: 2027-03-20T18:00:00-03:00. La zona de presentación es Iguazú (UTC−3).',
-        )}
-      </div>
-      <Field
-        name="starts_at"
-        label={t('Inicio')}
-        defaultValue={event?.starts_at}
-        placeholder="2027-03-20T18:00:00-03:00"
-        required
-      />
-      <Field
-        name="ends_at"
-        label={t('Fin')}
-        defaultValue={event?.ends_at}
-        placeholder="2027-03-20T20:00:00-03:00"
-        required
-      />
-      <Field
-        name="registration_opens_at"
-        label={t('Apertura de inscripción (opcional)')}
-        defaultValue={event?.registration_opens_at || ''}
-      />
-      <Field
-        name="registration_closes_at"
-        label={t('Cierre de inscripción (opcional)')}
-        defaultValue={event?.registration_closes_at || ''}
-      />
-      <div>
-        <label htmlFor="venue_id">{t('Espacio')}</label>
-        <select id="venue_id" name="venue_id" defaultValue={event?.venue_id || ''}>
-          <option value="">{t('Lugar a confirmar')}</option>
-          {venues.map((v) => (
-            <option value={v.id} key={v.id}>
-              {v.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form-row">
         <div>
-          <label htmlFor="status">{t('Publicación')}</label>
-          <select id="status" name="status" defaultValue={event?.status || 'draft'}>
-            <option value="draft">{t('Borrador')}</option>
-            <option value="published">{t('Publicado')}</option>
-            <option value="completed">{t('Finalizado')}</option>
-            <option value="cancelled">{t('Cancelado')}</option>
-          </select>
+          <label htmlFor="capacity">{t('Capacidad')}</label>
+          <input
+            id="capacity"
+            name="capacity"
+            type="number"
+            min={1}
+            max={10000}
+            defaultValue={event?.capacity ?? 30}
+            required
+          />
         </div>
+      </div>
+      <fieldset>
+        <legend>{t('Horario de Iguazú (UTC−3)')}</legend>
+        <div className="form-row">
+          {dates.map((date) => (
+            <div key={date.key}>
+              <label htmlFor={date.key}>{date.title}</label>
+              <input
+                id={date.key}
+                name={date.key}
+                type="datetime-local"
+                step="1"
+                defaultValue={eventInputDate(event?.[date.key])}
+                required={'required' in date}
+              />
+            </div>
+          ))}
+        </div>
+      </fieldset>
+      <EventModalityFields
+        initialModality={event ? (event.modality ?? '') : 'in_person'}
+        venueId={event?.venue_id ?? ''}
+        onlineUrl={onlineUrl}
+        venues={venues}
+        labels={{
+          modality: t('Modalidad'),
+          unspecified: t('Sin modalidad definida'),
+          inPerson: t('Presencial'),
+          online: t('Online'),
+          hybrid: t('Híbrido'),
+          venue: t('Espacio'),
+          noVenue: t('Lugar a confirmar'),
+          onlineUrl: t('Enlace de acceso online'),
+          onlineHint: t('Visible para participantes confirmados y el equipo del evento.'),
+        }}
+      />
+      <div className="form-row">
+        {event && canPublish && (
+          <div>
+            <label htmlFor="status">{t('Publicación')}</label>
+            <select id="status" name="status" defaultValue={event.status}>
+              <option value="draft">{t('Borrador')}</option>
+              <option value="published">{t('Publicado')}</option>
+              <option value="completed">{t('Finalizado')}</option>
+              <option value="cancelled">{t('Cancelado')}</option>
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="registration_status">{t('Inscripción')}</label>
           <select
@@ -114,12 +157,14 @@ export async function EventForm({
           </select>
         </div>
       </div>
-      <TextArea
-        name="recap"
-        label={t('Resumen posterior (opcional)')}
-        defaultValue={event?.recap || ''}
-        maxLength={15000}
-      />
+      {event && (
+        <TextArea
+          name="recap"
+          label={t('Resumen posterior (opcional)')}
+          defaultValue={event.recap || ''}
+          maxLength={15000}
+        />
+      )}
     </ActionForm>
   );
 }

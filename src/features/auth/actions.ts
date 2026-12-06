@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { redirect, RedirectType } from 'next/navigation';
 import { z } from 'zod';
 import type { FormState } from '@/components/action-form';
+import { accountSessionActive, accountStateUnavailable } from '@/features/auth/account-state';
 import { memberDestination } from '@/features/auth/destination';
 import { pollarPublishableKey, pollarSessionUrl, siteUrl } from '@/lib/env';
 import { languagePath } from '@/lib/i18n/routing';
@@ -43,7 +44,7 @@ const accountSchema = z.object({
   user_id: z.uuid().nullable(),
 });
 type PollarSignInResult =
-  | { status: 'error' | 'account-conflict' }
+  | { status: 'error' | 'account-conflict' | 'setup-required' }
   | { status: 'nonce'; nonce: string; clockOffsetSec: number };
 
 export async function signInWithPollar(input: unknown, next: unknown): Promise<PollarSignInResult> {
@@ -105,9 +106,21 @@ export async function signInWithPollar(input: unknown, next: unknown): Promise<P
       .single();
     if (resolved.error?.message === 'POLLAR_ACCOUNT_CONFLICT')
       return { status: 'account-conflict' };
+    if (resolved.error?.code === 'PGRST202') return { status: 'setup-required' };
     const account = accountSchema.safeParse(resolved.data);
     if (resolved.error || !account.success || !(await rateLimit('login', account.data.account_id)))
       return { status: 'error' };
+
+    if (account.data.user_id) {
+      const { data: allowed, error: accessError } = await service.rpc('account_can_sign_in', {
+        p_member: account.data.user_id,
+      });
+      if (
+        !accountStateUnavailable(accessError, 'account_can_sign_in') &&
+        (accessError || allowed !== true)
+      )
+        return { status: 'error' };
+    }
 
     // Redeem a Supabase session credential entirely on the server. No email is sent.
     let signedIn = false;
@@ -131,6 +144,14 @@ export async function signInWithPollar(input: unknown, next: unknown): Promise<P
       });
       if (verified.error?.code === 'otp_expired') continue;
       if (verified.error || !verified.data.session) return { status: 'error' };
+      const verifiedMemberId = verified.data.session.user.id;
+      if (
+        verifiedMemberId !== data.user.id ||
+        !(await accountSessionActive(client, verifiedMemberId, service))
+      ) {
+        await client.auth.signOut({ scope: 'local' });
+        return { status: 'error' };
+      }
       const profile = await client
         .from('profiles')
         .select('onboarded')
