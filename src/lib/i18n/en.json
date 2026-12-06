@@ -641,7 +641,6 @@
   "Vista previa del directorio": "Directory preview",
   "La vista previa muestra los datos que ya guardaste.": "The preview shows your saved information.",
   "Cargando…": "Loading…",
-  "Seguí tus cursos y encontrá tu próximo encuentro.": "Keep learning and find your next meetup.",
   "Aprendé a tu ritmo y descubrí nuevos cursos.": "Learn at your own pace and discover new courses.",
   "La mayoría de los cursos serán gratuitos.": "Most courses will be free.",
   "Mis proyectos": "My projects",
@@ -1161,5 +1160,16 @@
   "Tecnologías": "Technologies",
   "Ficha del proyecto": "Project details",
   "Aprendizaje": "Learning",
-  "Cursos": "Courses"
+  "Cursos": "Courses",
+  "Catálogo": "Catalog",
+  "Tu próximo paso": "Your next step",
+  "Encontrá qué aprender ahora": "Find what to learn next",
+  "Explorá cursos, rutas de aprendizaje y talleres.": "Explore courses, learning paths, and workshops.",
+  "Retomar curso": "Resume course",
+  "Explorar catálogo": "Browse catalog",
+  "Mi recorrido": "My learning journey",
+  "Cursos en progreso": "Courses in progress",
+  "Próximas inscripciones": "Upcoming registrations",
+  "No disponible": "Unavailable",
+  "Encontrá cursos externos y rutas para aprender a tu ritmo.": "Find external courses and learning paths to study at your own pace."
 }

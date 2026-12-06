@@ -641,7 +641,6 @@
   "Vista previa del directorio": "Prévia do diretório",
   "La vista previa muestra los datos que ya guardaste.": "A prévia mostra os dados que você já salvou.",
   "Cargando…": "Carregando…",
-  "Seguí tus cursos y encontrá tu próximo encuentro.": "Acompanhe seus cursos e encontre seu próximo encontro.",
   "Aprendé a tu ritmo y descubrí nuevos cursos.": "Aprenda no seu ritmo e descubra novos cursos.",
   "La mayoría de los cursos serán gratuitos.": "A maioria dos cursos será gratuita.",
   "Mis proyectos": "Meus projetos",
@@ -1161,5 +1160,16 @@
   "Tecnologías": "Tecnologias",
   "Ficha del proyecto": "Ficha do projeto",
   "Aprendizaje": "Aprendizado",
-  "Cursos": "Cursos"
+  "Cursos": "Cursos",
+  "Catálogo": "Catálogo",
+  "Tu próximo paso": "Seu próximo passo",
+  "Encontrá qué aprender ahora": "Descubra o que aprender agora",
+  "Explorá cursos, rutas de aprendizaje y talleres.": "Explore cursos, trilhas de aprendizado e oficinas.",
+  "Retomar curso": "Retomar curso",
+  "Explorar catálogo": "Explorar catálogo",
+  "Mi recorrido": "Minha jornada",
+  "Cursos en progreso": "Cursos em andamento",
+  "Próximas inscripciones": "Próximas inscrições",
+  "No disponible": "Indisponível",
+  "Encontrá cursos externos y rutas para aprender a tu ritmo.": "Encontre cursos externos e trilhas para aprender no seu ritmo."
 }

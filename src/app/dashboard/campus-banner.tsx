@@ -1,16 +1,26 @@
-import Image from 'next/image';
+import {
+  Bell,
+  Bookmark,
+  CalendarDays,
+  FolderGit2,
+  GraduationCap,
+  Settings,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
-import { CampusBannerVideo } from './campus-banner-video';
 import styles from './campus-banner.module.css';
 
-const covers = {
-  overview: { image: '/campus/overview.webp', tone: 'earth', position: '72% 52%' },
-  courses: { image: '/campus/learning.webp', tone: 'forest', position: '75% 53%' },
-  events: { image: '/campus/community.webp', tone: 'earth', position: '76% 53%' },
-  projects: { image: '/triple-frontera.webp', tone: 'ink', position: '70% 61%' },
-  wallet: { image: '/triple-frontera.webp', tone: 'forest', position: '73% 45%' },
-  settings: { image: '/campus/learning.webp', tone: 'ink', position: '80% 66%' },
-} as const;
+const sectionIcons = {
+  courses: GraduationCap,
+  resources: Bookmark,
+  events: CalendarDays,
+  projects: FolderGit2,
+  profile: UserRound,
+  settings: Settings,
+  notifications: Bell,
+  wallet: Wallet,
+};
 
 export function CampusBanner({
   section,
@@ -19,41 +29,26 @@ export function CampusBanner({
   description,
   children,
 }: {
-  section: keyof typeof covers;
+  section: keyof typeof sectionIcons;
   title: string;
   id?: string;
   description?: string;
   children?: ReactNode;
 }) {
-  const cover = covers[section];
-  const sentinel = cover.image === '/triple-frontera.webp';
+  const Icon = sectionIcons[section];
 
   return (
-    <header className={styles.banner} data-section={section} data-tone={cover.tone}>
-      <div
-        className={styles.media}
-        aria-hidden="true"
-        style={{ objectPosition: cover.position }}
-        itemScope={sentinel || undefined}
-        itemType={sentinel ? 'https://schema.org/ImageObject' : undefined}
-      >
-        {sentinel && (
-          <meta itemProp="creditText" content="Contains modified Copernicus Sentinel data 2026" />
-        )}
-        <Image
-          src={cover.image}
-          alt=""
-          fill
-          sizes="(max-width: 56rem) 80vw, (max-width: 90rem) 66vw, 60rem"
-          loading="eager"
-        />
-        {section === 'overview' && <CampusBannerVideo src="/campus/overview.mp4" />}
+    <header className={styles.banner} data-section={section}>
+      <div className={styles.identity} data-compact={description ? undefined : true}>
+        <span className={styles.icon}>
+          <Icon size={21} strokeWidth={1.65} aria-hidden="true" />
+        </span>
+        <div className={styles.content}>
+          <h1 id={id}>{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
       </div>
-      <div className={styles.content}>
-        <h1 id={id}>{title}</h1>
-        {description && <p>{description}</p>}
-        {children && <div className={styles.actions}>{children}</div>}
-      </div>
+      {children && <div className={styles.actions}>{children}</div>}
     </header>
   );
 }
