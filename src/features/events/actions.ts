@@ -22,6 +22,7 @@ export async function registrationAction(_state: FormState, form: FormData): Pro
         'No pudimos cambiar tu inscripción. Revisá que el evento siga disponible e intentá nuevamente.',
     };
   revalidatePath('/events');
+  revalidatePath('/events/[slug]', 'page');
   revalidatePath('/dashboard/events');
   return {
     ok: true,

@@ -61,14 +61,34 @@
   list-style: none;
 }
 
-.organizer {
+.organizer,
+.organizerRow {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.75rem;
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.organizer {
+  padding: 0.75rem;
+}
+
+.compactPeople {
+  gap: 0.55rem;
+  margin-block-start: 0;
+}
+
+.section .organizersCompact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+}
+
+.organizerRow {
+  gap: 0.55rem;
+  padding-block: 0.125rem;
+  font-size: 0.875rem;
 }
 
 .avatar {
@@ -82,6 +102,59 @@
   background: var(--accent);
   color: var(--accent-foreground);
   font-size: 0.75rem;
+}
+
+.organizerMark {
+  inline-size: 1.25rem;
+  block-size: auto;
+}
+
+.organizerRow .avatar {
+  width: 1.75rem;
+  font-size: 0.65rem;
+}
+
+.organizerRow .organizerMark {
+  inline-size: 0.95rem;
+}
+
+.attendeeSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+}
+
+.attendeeAvatars {
+  display: inline-flex;
+  flex: none;
+}
+
+.attendeeAvatar {
+  display: grid;
+  flex: none;
+  width: 1.625rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.attendeeAvatar + .attendeeAvatar {
+  margin-inline-start: -0.375rem;
+}
+
+.attendeeTotal {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.attendeeTotal strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
 }
 
 .agendaDay {

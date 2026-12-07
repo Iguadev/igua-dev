@@ -1,7 +1,10 @@
-import { ChevronDown, ExternalLink, MapPin, UsersRound } from 'lucide-react';
+import { ChevronDown, ExternalLink, MapPin, UserRound } from 'lucide-react';
+import { Symbol } from '@/components/brand';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Event } from '@/lib/data';
+import { languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
+import { cn } from '@/lib/utils';
 import styles from './public-event-content.module.css';
 
 export async function EventVenue({ event }: { event: Pick<Event, 'modality' | 'venues'> }) {
@@ -38,38 +41,89 @@ export async function EventVenue({ event }: { event: Pick<Event, 'modality' | 'v
 
 export async function EventOrganizers({
   organizers,
+  compact = false,
 }: {
-  organizers: readonly { display_name: string }[];
+  organizers: readonly { kind: string; display_name: string }[];
+  compact?: boolean;
 }) {
   const { t } = await getI18n();
   if (!organizers.length) return null;
   return (
-    <section className={styles.section} aria-labelledby="event-organizers">
+    <section
+      className={cn(styles.section, compact && styles.compactPeople)}
+      aria-labelledby="event-organizers"
+    >
       <h2 id="event-organizers">{t('Organizadores')}</h2>
-      <ul className={styles.organizers} role="list">
-        {organizers.map(({ display_name }, index) => (
-          <li key={`${index}-${display_name}`}>
-            <Card className="py-0">
-              <CardContent className={styles.organizer}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {display_name === 'IGUA.DEV' ? (
-                    <UsersRound size={19} />
-                  ) : (
-                    display_name
-                      .trim()
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((word) => Array.from(word)[0])
-                      .join('')
-                      .toUpperCase()
-                  )}
-                </span>
-                <span>{display_name}</span>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
+      <ul className={cn(styles.organizers, compact && styles.organizersCompact)} role="list">
+        {organizers.map(({ kind, display_name }, index) => {
+          const organizer = (
+            <>
+              <span className={styles.avatar} aria-hidden="true">
+                {kind === 'igua' ? (
+                  <Symbol className={styles.organizerMark} />
+                ) : (
+                  display_name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((word) => Array.from(word)[0])
+                    .join('')
+                    .toUpperCase()
+                )}
+              </span>
+              <span>{display_name}</span>
+            </>
+          );
+          return (
+            <li
+              key={`${index}-${display_name}`}
+              className={compact ? styles.organizerRow : undefined}
+            >
+              {compact ? (
+                organizer
+              ) : (
+                <Card className="py-0">
+                  <CardContent className={styles.organizer}>{organizer}</CardContent>
+                </Card>
+              )}
+            </li>
+          );
+        })}
       </ul>
+    </section>
+  );
+}
+
+export async function EventAttendees({ count }: { count: number }) {
+  const { language, t } = await getI18n();
+  const total = new Intl.NumberFormat(languageTags[language]).format(count);
+  const avatarCount = Math.min(count, 5);
+
+  return (
+    <section
+      className={cn(styles.section, styles.compactPeople)}
+      aria-labelledby="event-attendees-title"
+    >
+      <h2 id="event-attendees-title">{t('Asistirán')}</h2>
+      <div className={styles.attendeeSummary}>
+        {avatarCount > 0 && (
+          <span
+            className={styles.attendeeAvatars}
+            data-slot="event-attendee-avatars"
+            aria-hidden="true"
+          >
+            {Array.from({ length: avatarCount }, (_, index) => (
+              <span key={index} className={styles.attendeeAvatar}>
+                <UserRound size={13} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            ))}
+          </span>
+        )}
+        <p className={styles.attendeeTotal}>
+          <strong>{total}</strong>{' '}
+          {count === 1 ? t('persona confirmada') : t('personas confirmadas')}
+        </p>
+      </div>
     </section>
   );
 }

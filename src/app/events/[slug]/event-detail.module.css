@@ -1,50 +1,344 @@
-.content > :global(.page-intro) {
-  padding-block-end: clamp(1.25rem, 3vw, 2rem);
+.detail .content {
+  container: event-detail / inline-size;
+  max-inline-size: 73rem;
+  padding-block-start: clamp(1.25rem, 3vw, 2.5rem);
 }
 
-.content > :global(.page-intro h1) {
-  margin-block-end: 0;
+.frame {
+  max-inline-size: 42rem;
+  margin-inline: auto;
+}
+
+.back {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.layout,
+.lead,
+.people,
+.details {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: clamp(1.25rem, 3cqi, 1.875rem);
+}
+
+.lead {
+  gap: 1.375rem;
 }
 
 .cover {
   position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: var(--panel-radius);
-  margin-block-end: 1.5rem;
-  background: var(--card);
-}
-
-.squareCover {
-  width: min(100%, 32rem);
+  display: grid;
+  justify-self: center;
+  inline-size: min(100%, 25rem);
   aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
 }
 
 .cover img {
   object-fit: contain;
 }
 
-.mobileRegistration {
-  display: none;
+.coverMark {
+  inline-size: 24%;
+  block-size: auto;
+  opacity: 0.62;
 }
 
-.detail aside[id='inscripcion-evento'] {
+.heading {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+}
+
+.category {
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.heading h1 {
+  font-size: clamp(2.05rem, 1.55rem + 2.35cqi, 3.1rem);
+  font-weight: 680;
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.facts {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.dateTile,
+.factIcon {
+  display: grid;
+  flex: none;
+  inline-size: 2.875rem;
+  min-block-size: 2.875rem;
+  place-items: center;
+  border-radius: var(--control-radius);
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.dateTile {
+  align-content: center;
+  gap: 0.0625rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.65rem;
+  line-height: 1.08;
+  text-transform: uppercase;
+}
+
+.dateTile strong {
+  font-size: 1.0625rem;
+}
+
+.factCopy {
+  display: grid;
+  min-inline-size: 0;
+  align-content: center;
+  justify-items: start;
+  gap: 0.125rem;
+  min-block-size: 2.875rem;
+  overflow-wrap: anywhere;
+}
+
+.date {
+  font-weight: 650;
+}
+
+.date::first-letter {
+  text-transform: uppercase;
+}
+
+.hours,
+.venue,
+.capacity {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.venue {
+  max-inline-size: 100%;
+}
+
+.venueLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.venueLink:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.offset {
+  margin-inline-start: 0.5rem;
+  white-space: nowrap;
+}
+
+.registration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: clamp(0.875rem, 2.5cqi, 1.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
   scroll-margin-block-start: 6rem;
-  scroll-margin-block-end: 5rem;
 }
 
-@media (max-width: 48rem) {
-  .mobileRegistration {
-    position: sticky;
-    z-index: var(--layer-sticky, 20);
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom))
-      max(1rem, env(safe-area-inset-left));
-    border-block-start: 1px solid var(--border);
-    background: var(--background);
+.registrationSummary {
+  display: flex;
+  flex: 1 1 min(100%, 13rem);
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.registrationCopy h2,
+.people h2,
+.details h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+}
+
+.registrationCopy {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.eventActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+  min-inline-size: 0;
+}
+
+.registration :global(.button),
+.locationRow :global(.button) {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.registration > :global(.form),
+.cancellation:global(.form) {
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.cancellation :global(.button) {
+  justify-self: start;
+  padding-inline: 0.625rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--destructive);
+}
+
+.cancellation :global(.button):hover {
+  background: var(--danger-surface);
+}
+
+.people {
+  gap: 1.25rem;
+}
+
+.people > section {
+  gap: 0.625rem;
+  margin-block-start: 0;
+}
+
+.details {
+  gap: 1.625rem;
+}
+
+.details > section {
+  margin-block-start: 0;
+}
+
+.about,
+.location,
+.speakers {
+  display: grid;
+  gap: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.location {
+  scroll-margin-block-start: 6rem;
+}
+
+.locationRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+}
+
+.locationText {
+  flex: 1 1 min(100%, 12rem);
+  min-inline-size: 0;
+}
+
+.locationText address {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-style: normal;
+  line-height: 1.55;
+}
+
+.about {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.description {
+  white-space: pre-wrap;
+}
+
+.speakers ul {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.speakers h3 {
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+@container event-detail (min-width: 47rem) {
+  .frame {
+    max-inline-size: none;
+  }
+
+  .layout {
+    grid-template-columns: minmax(14rem, 30%) minmax(0, 1fr);
+    grid-template-areas:
+      'cover lead'
+      'people lead'
+      'people details';
+    grid-template-rows: max-content auto 1fr;
+    align-items: start;
+  }
+
+  .cover {
+    grid-area: cover;
+    inline-size: 100%;
+  }
+
+  .lead {
+    grid-area: lead;
+  }
+
+  .people {
+    grid-area: people;
+  }
+
+  .details {
+    grid-area: details;
+  }
+}
+
+@media (max-width: 30rem) {
+  .registration > :global(.form),
+  .registration > :global(.button) {
+    inline-size: 100%;
   }
 }
