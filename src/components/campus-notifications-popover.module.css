@@ -74,6 +74,23 @@
   list-style: none;
 }
 
+.group + .group,
+.feedLink {
+  border-block-start: 1px solid var(--border);
+}
+
+.groupTitle {
+  padding: 0.5rem 1rem;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.feedLink {
+  padding: 0.5rem;
+}
+
 .list li + li {
   border-block-start: 1px solid var(--border);
 }

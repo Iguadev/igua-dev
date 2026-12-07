@@ -1,9 +1,10 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams, useSelectedLayoutSegment } from 'next/navigation';
 import {
   ArrowUpRight,
+  Bookmark,
   CalendarDays,
   Check,
   ChevronsUpDown,
@@ -20,7 +21,6 @@ import {
   Wallet,
 } from 'lucide-react';
 import { signOut } from '@/features/auth/actions';
-import { markCampusNotificationsRead, type CampusNotification } from '@/lib/campus-notifications';
 import { formatInitialWalletBalances } from '@/lib/campus-wallet';
 import { languagePath, languages, languageTags } from '@/lib/i18n/routing';
 import { Wordmark } from './brand';
@@ -49,6 +49,12 @@ import styles from './campus.module.css';
 const sections = [
   { segment: null, href: '/dashboard', label: 'Mi espacio', Icon: LayoutGrid },
   { segment: 'courses', href: '/dashboard/courses', label: 'Mis cursos', Icon: GraduationCap },
+  {
+    segment: 'resources',
+    href: '/dashboard/resources',
+    label: 'Recursos guardados',
+    Icon: Bookmark,
+  },
   { segment: 'events', href: '/dashboard/events', label: 'Mis eventos', Icon: CalendarDays },
   { segment: 'projects', href: '/dashboard/projects', label: 'Mis proyectos', Icon: FolderGit2 },
   { segment: 'profile', href: '/dashboard/profile', label: 'Mi perfil', Icon: UserRound },
@@ -59,10 +65,7 @@ type NavigationProps = {
   memberName?: string | null;
   canAdminister: boolean;
   courseEnrollmentCount: number;
-  initialNotifications: readonly CampusNotification[];
 };
-
-type NotificationControls = ComponentProps<typeof CampusNotificationsPopover>;
 
 function CampusBrand({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
@@ -136,10 +139,9 @@ function SidebarSections({
 
 function CampusAccount({
   memberName,
-  notificationControls,
+  canAdminister,
   onNavigate,
-}: Pick<NavigationProps, 'memberName'> & {
-  notificationControls: NotificationControls;
+}: Pick<NavigationProps, 'memberName' | 'canAdminister'> & {
   onNavigate?: () => void;
 }) {
   const { language, t } = useI18n();
@@ -182,7 +184,7 @@ function CampusAccount({
             {iguacoins}
           </span>
         </Tooltip>
-        <CampusNotificationsPopover {...notificationControls} />
+        <CampusNotificationsPopover onNavigate={onNavigate} />
       </div>
       <form ref={formRef} action={signOutAction} />
       <DropdownMenu modal={false}>
@@ -201,13 +203,21 @@ function CampusAccount({
           <ChevronsUpDown size={16} className={styles.accountChevron} aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} className={styles.accountMenu}>
-          <DropdownMenuItem
-            render={<Link href="/dashboard/settings" onNavigate={onNavigate} />}
-            aria-current={segment === 'settings' ? 'page' : undefined}
-          >
-            <Settings aria-hidden="true" />
-            {t('Ajustes')}
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              render={<Link href="/dashboard/settings" onNavigate={onNavigate} />}
+              aria-current={segment === 'settings' ? 'page' : undefined}
+            >
+              <Settings aria-hidden="true" />
+              {t('Ajustes')}
+            </DropdownMenuItem>
+            {canAdminister && (
+              <DropdownMenuItem render={<Link href="/admin" onNavigate={onNavigate} />}>
+                <ShieldCheck aria-hidden="true" />
+                {t('Administración')}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup aria-label={t('Idioma')}>
             <div className={styles.menuLabel} aria-hidden="true">
@@ -254,12 +264,6 @@ export function CampusNavigation(props: NavigationProps) {
   const { t } = useI18n();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState(props.initialNotifications);
-  const notificationControls: NotificationControls = {
-    notifications,
-    onRead: (id) => setNotifications((current) => markCampusNotificationsRead(current, id)),
-    onReadAll: () => setNotifications((current) => markCampusNotificationsRead(current)),
-  };
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 56rem)');
@@ -287,7 +291,7 @@ export function CampusNavigation(props: NavigationProps) {
           canAdminister={props.canAdminister}
           courseEnrollmentCount={props.courseEnrollmentCount}
         />
-        <CampusAccount memberName={props.memberName} notificationControls={notificationControls} />
+        <CampusAccount memberName={props.memberName} canAdminister={props.canAdminister} />
       </aside>
       <div className={styles.mobileBar}>
         <CampusBrand />
@@ -314,7 +318,7 @@ export function CampusNavigation(props: NavigationProps) {
             />
             <CampusAccount
               memberName={props.memberName}
-              notificationControls={notificationControls}
+              canAdminister={props.canAdminister}
               onNavigate={() => setOpen(false)}
             />
           </DialogContent>

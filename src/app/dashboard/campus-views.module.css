@@ -6,15 +6,17 @@
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
   align-items: stretch;
   gap: 0 1.125rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
   border-block-end: 1px solid var(--border);
 }
 
 .tab {
   display: inline-flex;
-  min-height: var(--control-height);
+  min-height: max(2.75rem, var(--control-height));
+  flex: 0 0 auto;
   align-items: center;
   padding: 0.5rem 0.5rem 0.625rem;
   border-block-end: 2px solid transparent;
@@ -22,7 +24,8 @@
   font-size: 0.9375rem;
   font-weight: 550;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  scroll-snap-align: start;
+  white-space: nowrap;
   transition:
     color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out);

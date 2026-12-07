@@ -1,0 +1,313 @@
+.page {
+  --community-section-gap: clamp(2.75rem, 6vw, 5rem);
+  --community-card-gap: clamp(0.75rem, 1.6vw, 1.25rem);
+  --community-card-pad: clamp(1rem, 2.7vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  display: grid;
+  align-items: end;
+  gap: clamp(1rem, 3.4vw, 2.75rem);
+  padding-block: var(--public-heading-gap) clamp(1.75rem, 4vw, 3.2rem);
+}
+
+.hero h1 {
+  max-inline-size: 19ch;
+  font-size: clamp(2.2rem, 1.25rem + 3.8vw, 4.6rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.heroCopy {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  max-inline-size: 40ch;
+}
+
+.heroCopy p,
+.participation > p,
+.location p,
+.panel p {
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+
+.heroCopy p {
+  font-size: clamp(1rem, 0.95rem + 0.35vw, 1.18rem);
+}
+
+.page h2 {
+  font-size: clamp(1.7rem, 1.25rem + 2vw, 2.4rem);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.heroCopy :global(.text-link),
+.conduct :global(.text-link) {
+  min-block-size: 2.75rem;
+}
+
+.channelGrid,
+.paths {
+  display: grid;
+  gap: var(--community-card-gap);
+}
+
+.channelGrid {
+  margin-block-start: 1rem;
+}
+
+.channel {
+  --channel-color: #5865f2;
+  --channel-foreground: color-mix(in srgb, var(--channel-color) 54%, var(--foreground));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.85rem, 2vw, 1.5rem);
+  min-block-size: clamp(7rem, 11.75vw, 10rem);
+  padding: var(--community-card-pad);
+  border: 1px solid color-mix(in srgb, var(--channel-color) 48%, var(--border));
+  border-radius: var(--panel-radius);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--channel-color) 25%, var(--card)),
+    var(--card) 90%
+  );
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.channel[data-channel='WhatsApp'] {
+  --channel-color: #25d366;
+}
+
+.channelIcon {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(2.875rem, 5.4vw, 4.25rem);
+  aspect-ratio: 1;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--channel-color) 29%, var(--card));
+  color: var(--channel-foreground);
+}
+
+.channelIcon svg {
+  inline-size: 57%;
+  block-size: 57%;
+}
+
+.channelCopy h3 {
+  color: var(--foreground);
+  font-size: clamp(1.35rem, 2.8vw, 2.125rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.channelCopy span {
+  display: inline-block;
+  margin-block-start: 0.4rem;
+  color: var(--channel-foreground);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.channelArrow {
+  color: var(--channel-foreground);
+}
+
+.channel:is(:hover, :focus-visible) {
+  border-color: var(--channel-foreground);
+}
+
+.channel:is(:hover, :focus-visible) .channelCopy h3 {
+  color: var(--channel-foreground);
+}
+
+.participation,
+.conduct {
+  margin-block-start: var(--community-section-gap);
+}
+
+.participation > p {
+  max-inline-size: 68ch;
+  margin-block-start: 0.65rem;
+}
+
+.paths {
+  margin-block-start: 1.25rem;
+}
+
+.paths li,
+.panel {
+  min-inline-size: 0;
+}
+
+.path,
+.panel {
+  padding: var(--community-card-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+
+.path {
+  --path-color: var(--primary);
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.6rem;
+  block-size: 100%;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.path[data-tone='ochre'] {
+  --path-color: var(--ochre);
+}
+
+.path[data-tone='earth'] {
+  --path-color: var(--earth);
+}
+
+.path[data-tone='sand'] {
+  --path-color: var(--sand);
+}
+
+.pathTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.5rem;
+  color: var(--path-color);
+}
+
+.path h3,
+.location h3 {
+  font-size: clamp(1.075rem, 1.5vw, 1.3rem);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.path p {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.path:is(:hover, :focus-visible) {
+  border-color: var(--path-color);
+}
+
+.path:is(:hover, :focus-visible) h3 {
+  color: var(--path-color);
+}
+
+.location {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.location svg,
+.panel > svg,
+.conduct > div > svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.location p,
+.panel h2 + p {
+  margin-block-start: 0.5rem;
+}
+
+.conduct {
+  display: grid;
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.conduct h2 {
+  margin-block-start: 0.65rem;
+}
+
+.conduct :global(.text-link) {
+  margin-block-start: 0.75rem;
+}
+
+.conductDetails ul {
+  display: grid;
+  gap: 0.65rem;
+  padding-inline-start: 1.125rem;
+  list-style: disc;
+  line-height: 1.6;
+}
+
+.conductDetails li::marker {
+  color: var(--primary);
+}
+
+.conductDetails p {
+  margin-block-start: 1.25rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.updates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-block-start: var(--community-card-gap);
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.updates > div {
+  flex: 1 1 24rem;
+  min-inline-size: 0;
+}
+
+.updates h2 {
+  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+}
+
+.updates p {
+  max-inline-size: 64ch;
+}
+
+@media (min-width: 36rem) {
+  .paths {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 40rem) {
+  .channelGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .conduct {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+}
+
+@media (min-width: 66rem) {
+  .paths {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

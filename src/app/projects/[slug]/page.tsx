@@ -1,12 +1,16 @@
 import { cache } from 'react';
+import Image from 'next/image';
+import { ArrowLeft, ArrowUpRight, CodeXml, Globe, Layers3 } from 'lucide-react';
 import { getI18n } from '@/lib/i18n/server';
 import { pick } from '@/lib/i18n/routing';
 import { localizeMetadata, projectEntities } from '@/lib/seo';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/supabase/server';
+import { projectCoverUrls } from '@/lib/data';
 import { JsonLd } from '@/components/json-ld';
-import { PageIntro } from '@/components/sections';
-import { Button } from '@/components/ui/button';
+import { PublicPageMotion } from '@/components/public-page-motion';
+import Link from '@/components/localized-link';
+import styles from './project-detail.module.css';
 const getProject = cache(async (slug: string) => {
   const client = await db();
   if (!client) return null;
@@ -37,50 +41,101 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const [{ t, language }, { slug }] = await Promise.all([getI18n(), params]);
   const project = await getProject(slug);
   if (!project) notFound();
+  const cover = project.cover_path
+    ? (await projectCoverUrls([project])).get(project.cover_path)
+    : null;
+  const technologies: { name: string }[] = project.project_technologies ?? [];
+  const links = [
+    { href: project.demo_url, label: t('Probar el proyecto'), Icon: Globe },
+    { href: project.github_url, label: t('Ver repositorio'), Icon: CodeXml },
+  ].filter(({ href }) => Boolean(href));
+  const showSidebar = links.length > 0 || technologies.length > 0;
   return (
-    <div className="container page-content">
+    <PublicPageMotion
+      as="article"
+      className={`container page-content ${styles.project}`}
+      aria-labelledby="project-title"
+    >
       <JsonLd data={projectEntities(language, project)} />
-      <PageIntro label={t('Hecho por la comunidad')} title={project.title} />
-      <div className="two-column">
-        <div className="prose">
-          {language !== 'es' && (
-            <p className="notice">
-              {pick(language, {
-                es: '',
-                pt: 'Os detalhes do projeto são compartilhados pelos criadores no idioma original.',
-                en: 'Project details are shared by their creators in the original language.',
-              })}
-            </p>
+      <Link href="/projects" className={styles.back}>
+        <ArrowLeft size={18} aria-hidden="true" />
+        {t('Volver a proyectos')}
+      </Link>
+      <div className={`${styles.layout}${showSidebar ? ` ${styles.withSidebar}` : ''}`}>
+        <div className={styles.main}>
+          <header className={styles.header} data-public-enter>
+            <h1 id="project-title">{project.title}</h1>
+          </header>
+          {cover && (
+            <div className={styles.cover} data-scroll-motion>
+              <Image
+                src={cover}
+                alt={`${t('Captura del proyecto')} ${project.title}`}
+                fill
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
+              />
+            </div>
           )}
-          <p>{project.description}</p>
+          <section className={styles.overview} aria-labelledby="project-overview" data-scroll-motion>
+            <h2 id="project-overview">{t('Sobre el proyecto')}</h2>
+            {language !== 'es' && (
+              <p className={styles.languageNote}>
+                {pick(language, {
+                  es: '',
+                  pt: 'Os detalhes do projeto são compartilhados pelos criadores no idioma original.',
+                  en: 'Project details are shared by their creators in the original language.',
+                })}
+              </p>
+            )}
+            <p className={styles.description}>{project.description}</p>
+          </section>
         </div>
-        <aside className="info-panel">
-          <h2>{t('Explorá el proyecto.')}</h2>
-          <div className="tags">
-            {project.project_technologies.map((t: { name: string }) => (
-              <span className="badge" key={t.name}>
-                {t.name}
-              </span>
-            ))}
-          </div>
-          <div className="stack">
-            {project.github_url && (
-              <Button variant="secondary" asChild>
-                <a href={project.github_url} target="_blank" rel="noopener noreferrer">
-                  {t('Ver repositorio')}
-                </a>
-              </Button>
+        {showSidebar && (
+          <aside className={styles.sidebar} aria-labelledby="project-sidebar" tabIndex={0}>
+            <h2 id="project-sidebar">{t('Ficha del proyecto')}</h2>
+            {links.length > 0 && (
+              <ul className={styles.links} role="list">
+                {links.map(({ href, label, Icon }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.link}
+                    >
+                      <span className={styles.icon} aria-hidden="true">
+                        <Icon size={19} />
+                      </span>
+                      <span className={styles.linkBody}>
+                        <span>{label}</span>
+                        <span className={styles.domain}>{URL.parse(href)?.hostname}</span>
+                      </span>
+                      <ArrowUpRight size={17} className={styles.external} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             )}
-            {project.demo_url && (
-              <Button asChild>
-                <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
-                  {t('Probar el proyecto')}
-                </a>
-              </Button>
+            {technologies.length > 0 && (
+              <section className={styles.technologySection} aria-labelledby="project-technologies">
+                <h3 id="project-technologies">
+                  <Layers3 size={18} aria-hidden="true" />
+                  {t('Tecnologías')}
+                </h3>
+                <ul className={styles.technologies} role="list">
+                  {technologies.map(({ name }) => (
+                    <li key={name} className="badge">
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </div>
-        </aside>
+          </aside>
+        )}
       </div>
-    </div>
+    </PublicPageMotion>
   );
 }

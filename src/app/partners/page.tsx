@@ -40,10 +40,7 @@ export default async function Partners() {
   return (
     <div className={`container page-content ${styles.page}`}>
       <header className={styles.partnersHero}>
-        <PageIntro
-          label={t('Aliados de la comunidad')}
-          title={t('El talento local necesita oportunidades reales.')}
-        >
+        <PageIntro title={t('El talento local necesita oportunidades reales.')}>
           <p>
             {t(
               'Tu organización puede ayudar a que más personas aprendan, se conecten y construyan tecnología desde Iguazú.',

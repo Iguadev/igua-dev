@@ -10,7 +10,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { FeedbackState } from '@/components/ui/feedback-state';
 import type { FeedbackTone } from '@/components/ui/feedback-tone';
 import { InputField, TextareaField } from '@/components/ui/field';
-import { saveProject } from '@/features/projects/actions';
+import { saveProject, saveProjectCover } from '@/features/projects/actions';
 import { projectStatusLabels, projectVisibilityLabels } from '@/features/projects/labels';
 import { ProjectTeam, TeamAction } from '@/features/projects/team';
 import { CampusBanner } from '../campus-banner';
@@ -119,6 +119,44 @@ type ProjectSummary = {
   visibility: keyof typeof projectVisibilityLabels;
   rejection_reason: string | null;
 };
+
+async function ProjectCoverForm({
+  project,
+}: {
+  project: { id: string; cover_path: string | null };
+}) {
+  const { t } = await getI18n();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('Captura del proyecto')}</CardTitle>
+        <p className="text-caption text-muted-foreground">
+          {t(
+            'Subí una captura que puedas compartir. Se verá en la galería cuando el proyecto se apruebe.',
+          )}
+        </p>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <ActionForm action={saveProjectCover} submit={t('Guardar portada')}>
+          <input type="hidden" name="project" value={project.id} />
+          <InputField
+            type="file"
+            name="project-cover"
+            label={t('Elegí una imagen PNG, JPG o WebP de hasta 2 MB.')}
+            accept="image/png,image/jpeg,image/webp"
+            required
+          />
+        </ActionForm>
+        {project.cover_path && (
+          <ActionForm action={saveProjectCover} submit={t('Quitar portada')} danger>
+            <input type="hidden" name="project" value={project.id} />
+            <input type="hidden" name="remove" value="true" />
+          </ActionForm>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 const projectStatusTones = {
   pending: 'warning',
@@ -278,7 +316,7 @@ export default async function MyProjects({
     ? await member.client
         .from('projects')
         .select(
-          'id, title, description, github_url, demo_url, visibility, project_technologies(name)',
+          'id, title, description, github_url, demo_url, cover_path, visibility, project_technologies(name)',
         )
         .eq('id', activeProject.id)
         .maybeSingle()
@@ -356,6 +394,7 @@ export default async function MyProjects({
                   <ProjectForm key={editing?.id || 'new'} project={editing ? project : undefined} />
                 </CardContent>
               </Card>
+              {editing && project && <ProjectCoverForm project={project} />}
             </section>
           )
         ) : (

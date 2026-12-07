@@ -12,14 +12,12 @@ import { MarkerWord } from '@/components/marker-word';
 import { TopicRibbon } from '@/components/topic-ribbon';
 import { FrontierMap } from '@/components/frontier-map';
 import { CollectionSkeleton } from '@/components/collection-skeleton';
-import {
-  ClosingCTA,
-  EmptyState,
-  EventCards,
-  ProgramCards,
-  ProjectCards,
-} from '@/components/sections';
-import { events, projects, programs, partners, content } from '@/lib/data';
+import { CommunityChannelLinks } from '@/components/community-channel-links';
+import { EventCardGrid, EventCardGridSkeleton } from '@/components/event-card-grid';
+import { ClosingCTA, EmptyState, ProgramCards } from '@/components/sections';
+import { publicEventCards } from '@/features/events/public-cards';
+import { events, programs, partners, content } from '@/lib/data';
+import { CommunityProjects, CommunityProjectsSkeleton } from './community-projects';
 const pageMetadata = {
   title: 'El futuro también se construye desde acá.',
   description:
@@ -69,7 +67,7 @@ export default async function Home() {
   ];
   return (
     <>
-      <section className="hero">
+      <section className="hero" data-public-theme="graphite">
         <HeroVideo />
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -140,6 +138,9 @@ export default async function Home() {
           </ul>
         </div>
       </section>
+      <div className="container">
+        <CommunityChannelLinks title={t('Sumate a la conversación')} />
+      </div>
       <section className="section">
         <div className="container">
           <div className="section-heading">
@@ -152,7 +153,7 @@ export default async function Home() {
           <Suspense
             fallback={
               hasLiveContent ? (
-                <CollectionSkeleton kind="event" label={t('Cargando eventos…')} />
+                <EventCardGridSkeleton label={t('Cargando eventos…')} />
               ) : null
             }
           >
@@ -199,23 +200,25 @@ export default async function Home() {
           </Suspense>
         </div>
       </section>
-      <section className="section projects-section">
+      <section
+        className="section projects-section"
+        id="hecho-por-la-comunidad"
+        aria-labelledby="community-projects-title"
+      >
         <div className="container">
           <div className="section-heading">
-            <h2>{t('Hecho por la comunidad.')}</h2>
+            <h2 id="community-projects-title">{t('Hecho por la comunidad.')}</h2>
             <Link href={languagePath(language, '/projects')} className="text-link">
               {t('Ver proyectos') + ' '}
-              <ArrowUpRight size={17} />
+              <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
           <Suspense
             fallback={
-              hasLiveContent ? (
-                <CollectionSkeleton kind="project" label={t('Cargando proyectos…')} />
-              ) : null
+              hasLiveContent ? <CommunityProjectsSkeleton label={t('Cargando proyectos…')} /> : null
             }
           >
-            <ProjectPreview />
+            <CommunityProjects />
           </Suspense>
         </div>
       </section>
@@ -244,7 +247,11 @@ async function UpcomingEvents() {
   const upcoming = all
     .filter((event) => event.status === 'published' && new Date(event.ends_at).getTime() > now)
     .slice(0, 3);
-  return upcoming.length ? <EventCards events={upcoming} /> : <EmptyState />;
+  return upcoming.length ? (
+    <EventCardGrid cards={await publicEventCards(upcoming)} showRegistration />
+  ) : (
+    <EmptyState />
+  );
 }
 
 type OriginIntroProps = { title: string; body: string; highlight: string };
@@ -269,15 +276,6 @@ async function PublishedOriginIntro({ title, body, highlight }: OriginIntroProps
 
 async function ProgramPreview() {
   return <ProgramCards programs={await programs()} preview />;
-}
-
-async function ProjectPreview() {
-  const all = await projects();
-  return all.length ? (
-    <ProjectCards projects={all.slice(0, 3)} />
-  ) : (
-    <EmptyState kind="projects" compact />
-  );
 }
 
 async function PartnerNames({ empty }: { empty: React.ReactNode }) {

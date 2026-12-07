@@ -5,6 +5,7 @@ import { requireMember, requireStaff } from '@/features/auth/guards';
 import { projectSchema } from '@/lib/validation';
 import { slugify } from '@/lib/utils';
 import { rateLimit } from '@/lib/rate-limit';
+import { isAvatarFile } from '@/features/members/avatar';
 import type { FormState } from '@/components/action-form';
 export async function saveProject(_state: FormState, form: FormData): Promise<FormState> {
   const member = await requireMember();
@@ -76,6 +77,76 @@ export async function reviewProject(_state: FormState, form: FormData): Promise<
   updateTag('public-project');
   revalidatePath('/', 'layout');
   return { ok: true, message: 'Cambio guardado.' };
+}
+
+export async function saveProjectCover(_state: FormState, form: FormData): Promise<FormState> {
+  const member = await requireMember();
+  const id = z.uuid().safeParse(form.get('project'));
+  if (!id.success || !member.profile?.onboarded) return { message: 'Proyecto inválido.' };
+
+  const { data: project, error } = await member.client
+    .from('projects')
+    .select('cover_path')
+    .eq('id', id.data)
+    .eq('owner_id', member.user.id)
+    .maybeSingle();
+  if (error || !project)
+    return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+
+  const storage = member.client.storage.from('covers');
+  let path: string | null = null;
+  if (form.get('remove') !== 'true') {
+    const file = form.get('project-cover');
+    if (!isAvatarFile(file)) return { message: 'Elegí una imagen PNG, JPG o WebP de hasta 2 MB.' };
+    if (!(await rateLimit('project-cover', member.user.id))) {
+      return { message: 'Intentá de nuevo en unos minutos.' };
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const signatures = {
+      'image/jpeg': {
+        extension: 'jpg',
+        valid: bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255,
+      },
+      'image/png': {
+        extension: 'png',
+        valid: bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71,
+      },
+      'image/webp': {
+        extension: 'webp',
+        valid:
+          String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
+          String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP',
+      },
+    };
+    const signature = signatures[file.type as keyof typeof signatures];
+    if (!signature?.valid) return { message: 'El archivo no coincide con el formato de imagen.' };
+
+    path = `projects/${id.data}/${crypto.randomUUID()}.${signature.extension}`;
+    const upload = await storage.upload(path, bytes, { contentType: file.type });
+    if (upload.error) return { message: 'No pudimos guardar la imagen.' };
+  }
+
+  const saved = await member.client.rpc('set_project_cover', {
+    p_project: id.data,
+    p_path: path,
+    p_previous: project.cover_path,
+  });
+  if (saved.error) {
+    if (path) await storage.remove([path]);
+    if (saved.error.message === 'STALE_COVER') {
+      return { message: 'El proyecto cambió. Actualizá la página antes de decidir.' };
+    }
+    return { message: 'No pudimos guardar la imagen.' };
+  }
+
+  if (project.cover_path?.startsWith(`projects/${id.data}/`)) {
+    await storage.remove([project.cover_path]);
+  }
+  updateTag('public-project');
+  revalidatePath('/dashboard/projects');
+  revalidatePath('/projects');
+  return { ok: true, message: 'El cambio quedó pendiente de revisión.' };
 }
 
 export async function changeProjectTeam(_state: FormState, form: FormData): Promise<FormState> {

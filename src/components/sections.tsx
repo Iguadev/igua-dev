@@ -2,6 +2,7 @@ import { getI18n } from '@/lib/i18n/server';
 import Link from '@/components/localized-link';
 import {
   ArrowUpRight,
+  BookOpen,
   CalendarDays,
   Code2,
   Cpu,
@@ -9,27 +10,31 @@ import {
   Lightbulb,
   MapPin,
   MoveUpRight,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from './ui/button';
-import type { Event, Program, Project } from '@/lib/data';
-import { eventDate } from '@/lib/utils';
-import { languageTags, pick } from '@/lib/i18n/routing';
+import type { Program } from '@/lib/data';
+import { pick } from '@/lib/i18n/routing';
 import { MarkerWord } from './marker-word';
+import programStyles from './program-cards.module.css';
+
 export function PageIntro({
   label,
   title,
   children,
 }: {
-  label: string;
+  label?: string;
   title: string;
   children?: React.ReactNode;
 }) {
   return (
     <div className="page-intro">
-      <div className="eyebrow">
-        <span className="tiny-cross">+</span>
-        {label}
-      </div>
+      {label && (
+        <div className="eyebrow">
+          <span className="tiny-cross">+</span>
+          {label}
+        </div>
+      )}
       <h1>{title}</h1>
       {children && <div className="intro-copy">{children}</div>}
     </div>
@@ -77,7 +82,7 @@ export async function EmptyState({
   }[kind];
   const Icon = items.icon;
   return (
-    <div className={`empty-state ticket-${kind} ${compact ? 'compact' : ''}`}>
+    <div className={`empty-state ticket-${kind} ${compact ? 'compact' : ''}`} data-scroll-motion>
       <div className="empty-copy">
         <h3>{items.title}</h3>
         <p>{items.body}</p>
@@ -99,46 +104,21 @@ export async function EmptyState({
     </div>
   );
 }
-export async function EventCards({ events }: { events: Event[] }) {
-  const { t, language } = await getI18n();
-  return (
-    <div className="event-grid">
-      {events.map((event) => (
-        <Link className="event-card" key={event.id} href={`/events/${event.slug}`}>
-          <div className="event-art">
-            <CalendarDays size={45} strokeWidth={1} />
-            <span>{event.category}</span>
-          </div>
-          <div className="event-card-body">
-            <span className="event-status">
-              {event.status === 'cancelled'
-                ? t('Cancelado')
-                : event.status === 'completed'
-                  ? t('Finalizado')
-                  : event.registration_status === 'open'
-                    ? t('Inscripciones abiertas')
-                    : t('Inscripciones cerradas')}
-            </span>
-            <h3>{event.title}</h3>
-            <p>
-              <CalendarDays size={15} />
-              {eventDate(event.starts_at, event.time_zone, languageTags[language])}
-            </p>
-            <p>
-              <MapPin size={15} />
-              {event.venues?.name ?? t('Lugar a confirmar')}
-            </p>
-            <span className="text-link">
-              {t('Ver encuentro') + ' '}
-              <ArrowUpRight size={16} />
-            </span>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
-}
-const programIcons = [Code2, Cpu, GitBranch, Lightbulb];
+const programIcons: Partial<Record<string, LucideIcon>> = {
+  software: Code2,
+  ai: Cpu,
+  blockchain: GitBranch,
+  builders: Lightbulb,
+};
+
+const previewProgramStyles = {
+  grid: 'program-grid preview',
+  card: 'program-card',
+  top: 'program-top',
+  mark: 'program-mark',
+  status: 'program-status',
+};
+
 export async function ProgramCards({
   programs,
   preview = false,
@@ -146,62 +126,60 @@ export async function ProgramCards({
   programs: Program[];
   preview?: boolean;
 }) {
-  const { t, language } = await getI18n();
+  const { t } = await getI18n();
+  const styles = preview ? previewProgramStyles : programStyles;
+  const Heading = preview ? 'h3' : 'h2';
+
   return (
-    <div className={`program-grid ${preview ? 'preview' : ''}`}>
-      {programs.map((program, i) => {
-        const Icon = programIcons[i % 4];
+    <div className={styles.grid}>
+      {programs.map((program) => {
+        const Icon = programIcons[program.slug] ?? BookOpen;
+        const title = t(program.title);
+        const titleId = `program-${program.id}-title`;
+        const status = t(
+          program.status === 'active'
+            ? 'Activo'
+            : program.status === 'archived'
+              ? 'Archivado'
+              : 'En preparación',
+        );
         return (
           <article
-            className={`program-card accent-${program.accent}`}
+            className={preview ? `${styles.card} accent-${program.accent}` : styles.card}
             key={program.id}
             id={program.slug}
+            aria-labelledby={titleId}
+            data-accent={program.accent}
+            data-status={program.status}
+            data-scroll-motion={preview ? undefined : 'card'}
           >
-            <div className="program-top">
-              <div className="program-mark">
-                <Icon size={27} strokeWidth={1.4} />
+            <div className={styles.top}>
+              <div className={styles.mark}>
+                <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
               </div>
-              <span className="program-status">
-                {program.status === 'active' ? t('Activo') : t('En preparación')}
-              </span>
+              <span className={styles.status}>{status}</span>
             </div>
-            <h3>{t(program.title)}</h3>
+            <Heading id={titleId}>{title}</Heading>
             <p>{t(program.description)}</p>
             {preview ? (
               <Link
                 href={`/programs#${program.slug}`}
-                aria-label={`${t('Conocé')} ${t(program.title)}`}
+                aria-label={`${t('Conocé')} ${title}`}
                 className="program-link"
               >
-                <MoveUpRight size={19} />
+                <MoveUpRight size={19} aria-hidden="true" />
               </Link>
             ) : (
-              <Link href="/join" className="text-link">
-                {t('Me interesa') + ' '}
-                <ArrowUpRight size={15} />
-              </Link>
+              <footer className={programStyles.action}>
+                <Link href="/join" aria-label={`${t('Me interesa')} — ${title}`}>
+                  {t('Me interesa')}
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              </footer>
             )}
           </article>
         );
       })}
-    </div>
-  );
-}
-export async function ProjectCards({ projects }: { projects: Project[] }) {
-  const { t, language } = await getI18n();
-  return (
-    <div className="project-grid">
-      {projects.map((project) => (
-        <Link key={project.id} href={`/projects/${project.slug}`} className="project-card">
-          <Code2 size={30} />
-          <h3>{project.title}</h3>
-          <p>{project.description.slice(0, 180)}</p>
-          <span className="text-link">
-            {t('Conocer proyecto') + ' '}
-            <ArrowUpRight size={16} />
-          </span>
-        </Link>
-      ))}
     </div>
   );
 }

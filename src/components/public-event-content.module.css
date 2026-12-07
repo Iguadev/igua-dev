@@ -1,0 +1,184 @@
+.section {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  margin-block-start: 2rem;
+}
+
+.section h2,
+.section h3,
+.section h4,
+.section p,
+.section figure,
+.section ul,
+.section ol {
+  margin: 0;
+}
+
+.directions {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.directions summary,
+.directions a,
+.video > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+}
+
+.directions summary {
+  min-height: 2.25rem;
+  width: 100%;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.directions summary::-webkit-details-marker {
+  display: none;
+}
+
+.directions[open] summary > svg:last-child {
+  rotate: 180deg;
+}
+
+.directions address {
+  margin-block: 0.5rem;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.section .organizers,
+.section .gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.organizer {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.375rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 0.75rem;
+}
+
+.agendaDay {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.agendaDay > h3 {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.agendaDay > h3::first-letter {
+  text-transform: uppercase;
+}
+
+.agendaList {
+  display: grid;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+
+.agendaList li {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  gap: 0.5rem 1.2rem;
+  padding: 0.9rem 1rem;
+}
+
+.agendaList li + li {
+  border-block-start: 1px solid var(--border);
+}
+
+.agendaTime {
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.agendaList h4 {
+  color: var(--foreground);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.agendaList p,
+.gallery figcaption {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.recapText {
+  white-space: pre-wrap;
+}
+
+.photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+
+.gallery figcaption {
+  padding-block: 0.4rem;
+}
+
+.video {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.videoFrame {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+}
+
+.videoFrame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 30rem) {
+  .agendaList li {
+    grid-template-columns: 1fr;
+  }
+}

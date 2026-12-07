@@ -33,7 +33,7 @@ const registrationTones = {
 type RegistrationStatus = keyof typeof registrationTones;
 type EventSummary = Pick<
   Event,
-  'title' | 'slug' | 'starts_at' | 'ends_at' | 'time_zone' | 'status'
+  'title' | 'slug' | 'starts_at' | 'ends_at' | 'time_zone' | 'status' | 'modality'
 > & {
   venues: Pick<NonNullable<Event['venues']>, 'name'> | null;
 };
@@ -66,7 +66,7 @@ async function Registrations() {
   const [{ t, language }, member] = await Promise.all([getI18n(), requireMember()]);
   const { data, error } = await member.client
     .from('event_registrations')
-    .select('id,status,events(title,slug,starts_at,ends_at,time_zone,status,venues(name))')
+    .select('id,status,events(title,slug,starts_at,ends_at,time_zone,status,modality,venues(name))')
     .eq('member_id', member.user.id)
     .order('created_at', { ascending: false })
     .overrideTypes<Registration[], { merge: false }>();
@@ -192,10 +192,18 @@ async function EventRows({ rows }: { rows: EventRow[] }) {
                   <time dateTime={event.starts_at}>
                     {eventDate(event.starts_at, event.time_zone, languageTags[language])}
                   </time>
-                  {event.venues?.name && (
+                  {(event.venues?.name ||
+                    event.modality === 'online' ||
+                    event.modality === 'hybrid') && (
                     <span className={styles.venue}>
                       <MapPin size={14} aria-hidden="true" />
-                      <span>{event.venues.name}</span>
+                      <span>
+                        {event.modality === 'online'
+                          ? t('Online')
+                          : event.modality === 'hybrid'
+                            ? [event.venues?.name, t('Híbrido')].filter(Boolean).join(' · ')
+                            : event.venues?.name}
+                      </span>
                     </span>
                   )}
                 </div>

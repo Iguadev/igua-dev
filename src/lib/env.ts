@@ -12,6 +12,9 @@ export function supabaseConfig() {
   }
   return result.data;
 }
+export function publicPageViewsConfigured() {
+  return Boolean(process.env.SUPABASE_SECRET_KEY?.trim() && supabaseConfig());
+}
 export function pollarPublishableKey() {
   const key = (
     process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY || process.env.POLLAR_PUSHABLE_KEY

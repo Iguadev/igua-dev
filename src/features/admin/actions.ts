@@ -5,50 +5,93 @@ import { redirect } from 'next/navigation';
 import { getI18n } from '@/lib/i18n/server';
 import { languagePath } from '@/lib/i18n/routing';
 import { requireStaff } from '@/features/auth/guards';
+import { requireEventManager } from '@/features/admin/event-access';
 import { eventSchema } from '@/lib/validation';
 import { rateLimit } from '@/lib/rate-limit';
 import { slugify } from '@/lib/utils';
 import type { FormState } from '@/components/action-form';
+
+function eventFormDate(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') return '';
+  const local = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?$/.exec(value);
+  if (!local) return value;
+  return `${local[1]}${local[2] ?? ':00'}-03:00`;
+}
+
+const eventSaveMessages: Record<string, string> = {
+  EVENT_MODALITY_REQUIRED: 'Elegí una modalidad para el evento.',
+  EVENT_ORGANIZER_REQUIRED: 'Agregá al menos un organizador antes de publicar.',
+  EVENT_VENUE_REQUIRED: 'Elegí una sede para publicar el evento.',
+  EVENT_ONLINE_LINK_REQUIRED: 'Agregá el enlace online para publicar el evento.',
+};
+
 export async function saveEvent(_state: FormState, form: FormData): Promise<FormState> {
-  const member = await requireStaff();
-  const raw = Object.fromEntries(form);
-  const parsed = eventSchema.safeParse(raw);
-  if (!parsed.success)
-    return {
-      message:
-        'Revisá los campos, el slug y las fechas. Usá fechas ISO con zona horaria, por ejemplo 2027-03-20T18:00:00-03:00.',
-    };
-  const id = form.get('id');
-  if (id && !z.uuid().safeParse(id).success) return { message: 'Evento inválido.' };
+  const rawId = form.get('id');
+  const id = rawId ? z.uuid().safeParse(rawId) : null;
+  if (id && !id.success) return { message: 'Evento inválido.' };
+  const eventId = id?.data ?? null;
+  const member = eventId ? await requireEventManager(eventId) : await requireStaff();
+  const status = form.get('status');
+  const parsed = eventSchema.safeParse({
+    ...Object.fromEntries(form),
+    status: status ?? 'draft',
+    venue_id: form.get('venue_id') ?? '',
+    recap: form.get('recap') ?? '',
+    starts_at: eventFormDate(form.get('starts_at')),
+    ends_at: eventFormDate(form.get('ends_at')),
+    registration_opens_at: eventFormDate(form.get('registration_opens_at')),
+    registration_closes_at: eventFormDate(form.get('registration_closes_at')),
+  });
+  if (!parsed.success) return { message: 'Revisá los campos, el slug y las fechas del evento.' };
+  const modality = z
+    .enum(['in_person', 'online', 'hybrid', ''])
+    .safeParse(form.get('modality') ?? '');
+  if (!modality.success || (!eventId && !modality.data))
+    return { message: 'Elegí una modalidad para el evento.' };
+  const onlineUrl = z
+    .union([z.literal(''), z.url({ protocol: /^https$/ }).max(2048)])
+    .safeParse(form.get('online_url') ?? '');
+  if (!onlineUrl.success) return { message: 'Ingresá un enlace online HTTPS válido.' };
   if (!(await rateLimit('staff', member.user.id)))
     return { message: 'Esperá unos minutos antes de volver a guardar.' };
-  const data = {
-    ...parsed.data,
-    venue_id: parsed.data.venue_id || null,
-    registration_opens_at: parsed.data.registration_opens_at || null,
-    registration_closes_at: parsed.data.registration_closes_at || null,
-    ...(!id ? { organizer_id: member.user.id } : {}),
-  };
-  const result = id
-    ? await member.client.from('events').update(data).eq('id', id).select('id').single()
-    : await member.client.from('events').insert(data).select('id').single();
+  const result = await member.client.rpc('save_managed_event', {
+    p_event: eventId,
+    p_data: {
+      ...parsed.data,
+      status: status === null ? null : parsed.data.status,
+      modality: modality.data,
+    },
+    p_online_url: onlineUrl.data || null,
+  });
   if (result.error)
     return {
       message:
+        eventSaveMessages[result.error.message] ??
         'No pudimos guardar el evento. Revisá que el slug sea único y la capacidad no sea menor a las inscripciones confirmadas.',
     };
   updateTag('public-event');
   revalidatePath('/events');
   revalidatePath('/admin/events');
-  redirect(
-    languagePath((await getI18n()).language, `/admin/events/${result.data.id}/edit?saved=1`),
-  );
+  redirect(languagePath((await getI18n()).language, `/admin/events/${result.data}/edit?saved=1`));
 }
 export async function staffMutation(_state: FormState, form: FormData): Promise<FormState> {
   const action = String(form.get('action'));
-  const member = await requireStaff(
-    !['attendance', 'venue', 'speaker', 'program', 'program_event'].includes(action),
-  );
+  const participantAction = action === 'attendance' || action === 'remove_registration';
+  const eventId = z.uuid().safeParse(form.get('event_id'));
+  if (participantAction && !eventId.success) return { message: 'Evento inválido.' };
+  const member =
+    participantAction && eventId.success
+      ? await requireEventManager(eventId.data)
+      : await requireStaff(
+          ![
+            'venue',
+            'speaker',
+            'program',
+            'program_event',
+            'add_organizer',
+            'remove_organizer',
+          ].includes(action),
+        );
   if (!(await rateLimit('staff', member.user.id)))
     return { message: 'Esperá unos minutos antes de volver a intentar.' };
   const id = z.uuid().safeParse(form.get('id'));
@@ -68,6 +111,47 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
       p_registration: id.data,
       p_attended: form.get('attended') === 'true',
     }));
+  } else if (action === 'remove_registration') {
+    if (!id.success || !eventId.success) return { message: 'Inscripción inválida.' };
+    ({ error } = await member.client.rpc('remove_event_registration', {
+      p_event: eventId.data,
+      p_registration: id.data,
+    }));
+  } else if (action === 'add_organizer') {
+    const kind = z.enum(['igua', 'member', 'external']).safeParse(form.get('kind'));
+    const name = z
+      .string()
+      .trim()
+      .max(150)
+      .safeParse(form.get('attribution_name') ?? '');
+    const externalName = z.string().trim().min(2).max(150).safeParse(form.get('display_name'));
+    const memberId = z.uuid().safeParse(form.get('member_id'));
+    if (
+      !eventId.success ||
+      !kind.success ||
+      !name.success ||
+      (kind.data === 'member' && (!memberId.success || name.data.length === 1)) ||
+      (kind.data === 'external' && !externalName.success)
+    ) {
+      return { message: 'Revisá los datos del organizador.' };
+    }
+    ({ error } = await member.client.rpc('add_event_organizer', {
+      p_event: eventId.data,
+      p_kind: kind.data,
+      p_member: kind.data === 'member' ? memberId.data : null,
+      p_name:
+        kind.data === 'external' ? externalName.data : kind.data === 'member' ? name.data : null,
+    }));
+  } else if (action === 'remove_organizer') {
+    if (!id.success || !eventId.success) return { message: 'Revisá los datos del organizador.' };
+    const result = await member.client.rpc('remove_event_organizer', {
+      p_event: eventId.data,
+      p_organizer: id.data,
+    });
+    if (result.error?.message === 'EVENT_ORGANIZER_REQUIRED') {
+      return { message: 'Agregá otro organizador antes de quitar al último.' };
+    }
+    error = result.error;
   } else if (action === 'inquiry') {
     const status = z.enum(['new', 'contacted', 'closed']).safeParse(form.get('status'));
     if (!id.success || !status.success) return { message: 'Datos inválidos.' };
@@ -165,11 +249,13 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
   if (action === 'partner' || action === 'content' || action === 'program') {
     updateTag(`public-${action}`);
   }
+  if (action === 'add_organizer' || action === 'remove_organizer' || participantAction) {
+    updateTag('public-event');
+  }
   revalidatePath('/', 'layout');
   return { ok: true, message: 'Cambio guardado.' };
 }
 export async function uploadEventCover(_state: FormState, form: FormData): Promise<FormState> {
-  const member = await requireStaff();
   const id = z.uuid().safeParse(form.get('id'));
   const file = form.get('cover');
   if (
@@ -180,6 +266,7 @@ export async function uploadEventCover(_state: FormState, form: FormData): Promi
     file.size > 2097152
   )
     return { message: 'Elegí un evento y una imagen JPG, PNG o WebP de hasta 2 MB.' };
+  const member = await requireEventManager(id.data);
   if (!(await rateLimit('cover', member.user.id))) return { message: 'Intentá más tarde.' };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const valid =
@@ -198,12 +285,20 @@ export async function uploadEventCover(_state: FormState, form: FormData): Promi
     .from('covers')
     .upload(path, bytes, { contentType: file.type });
   if (error) return { message: 'No pudimos subir la portada.' };
-  const update = await member.client.from('events').update({ cover_path: path }).eq('id', id.data);
-  if (update.error)
+  const update = await member.client.rpc('set_event_cover', {
+    p_event: id.data,
+    p_cover_path: path,
+  });
+  if (update.error) {
+    await member.client.storage.from('covers').remove([path]);
     return {
-      message: 'Se guardó el archivo, pero no se pudo asociar al evento. Intentá nuevamente.',
+      message: 'No pudimos asociar la portada al evento. Intentá nuevamente.',
     };
+  }
   updateTag('public-event');
   revalidatePath('/events');
+  revalidatePath('/admin/events');
+  revalidatePath('/admin/events/[id]/edit', 'page');
+  revalidatePath('/admin/events/[id]/preview', 'page');
   return { ok: true, message: 'Portada guardada.' };
 }

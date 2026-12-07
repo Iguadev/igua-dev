@@ -32,6 +32,8 @@ Encontrá eventos, programas, proyectos de la comunidad y una biblioteca de recu
   <img src="docs/media/sitio-publico.webp" alt="Recorrido por el sitio público de IGUA.DEV, desde el inicio hasta las páginas de eventos y recursos" width="960" height="540" />
 </picture>
 
+[Ver el recorrido del sitio público a tamaño completo](docs/media/sitio-publico.webp)
+
 ### Mi espacio
 
 El área para miembros reúne el perfil, los cursos, las inscripciones a eventos y los proyectos. La grabación usa una cuenta de demostración en un entorno local.
@@ -40,6 +42,8 @@ El área para miembros reúne el perfil, los cursos, las inscripciones a eventos
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mi-espacio-estatico.webp" />
   <img src="docs/media/mi-espacio.webp" alt="Recorrido por Mi espacio, con el resumen del campus y la navegación por cursos, eventos y proyectos" width="960" height="540" />
 </picture>
+
+[Ver el recorrido de Mi Espacio a tamaño completo](docs/media/mi-espacio.webp)
 
 ## Qué incluye
 

@@ -14,7 +14,7 @@ const storagePath = '/storage/v1/object/';
 // Next streams inline App Router bootstrap scripts. Keep their compatibility with cached HTML.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://embed.lu.ma/checkout-button.js${previewToolbar}${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ''}`,
+  `script-src 'self' 'unsafe-inline'${previewToolbar}${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ''}`,
   "script-src-attr 'none'",
   `style-src 'self' 'unsafe-inline'${previewToolbar}`,
   `img-src 'self' data: blob: https://pollar.xyz/assets/ https://www.pollar.xyz/brandkit/${supabaseUrl ? ` ${supabaseUrl.origin}${storagePath}` : ''}${previewToolbar ? `${previewToolbar} https://vercel.com` : ''}`,
@@ -27,7 +27,7 @@ const contentSecurityPolicy = [
   ]
     .filter(Boolean)
     .join(' '),
-  `frame-src https://luma.com${previewToolbar}`,
+  `frame-src https://www.youtube-nocookie.com https://player.vimeo.com${previewToolbar}`,
   "media-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",
@@ -37,6 +37,7 @@ const contentSecurityPolicy = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  logging: { serverFunctions: false },
   devIndicators: { position: 'bottom-right' },
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
   images: {

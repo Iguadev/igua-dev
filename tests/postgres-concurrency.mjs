@@ -1,27 +1,41 @@
 // Separate, actual PostgreSQL sessions; no hosted database or real user data.
 import EmbeddedPostgres from 'embedded-postgres';
+import { Client } from 'pg';
 import { readFile, readdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 const directory = await mkdtemp(join(tmpdir(), 'igua-postgres-'));
+const password = randomUUID();
+const port = 55439;
 const pg = new EmbeddedPostgres({
   databaseDir: join(directory, 'db'),
   user: 'postgres',
-  password: randomUUID(),
-  port: 55439,
+  password,
+  port,
   persistent: false,
+  initdbFlags: ['--encoding=UTF8', '--locale=C'],
   postgresFlags: ['-h', '127.0.0.1'],
   onLog: () => {},
   onError: () => {},
 });
+function createClient() {
+  return new Client({
+    host: '127.0.0.1',
+    port,
+    database: 'postgres',
+    user: 'postgres',
+    password,
+    connectionTimeoutMillis: 10000,
+  });
+}
 let admin;
 const clients = [];
 try {
   await pg.initialise();
   await pg.start();
-  admin = pg.getPgClient();
+  admin = createClient();
   await admin.connect();
   await admin.query(await readFile('tests/fixtures/bootstrap.sql', 'utf8'));
   for (const file of (await readdir('supabase/migrations'))
@@ -42,7 +56,7 @@ try {
     await admin.query("update profiles set onboarded=true,display_name='TEST ONLY' where id=$1", [
       id,
     ]);
-    const c = pg.getPgClient();
+    const c = createClient();
     await c.connect();
     await c.query('set role authenticated');
     await c.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
@@ -83,6 +97,42 @@ try {
   await admin.query("insert into member_roles(member_id,role) select unnest($1::uuid[]), 'admin'", [
     reviewerIds,
   ]);
+  const eventManagers = clients.slice(2, 4);
+  for (const manager of eventManagers) {
+    const { rows } = await manager.query('select auth.uid() as id');
+    await reviewers[0].query("select add_event_organizer($1,'member',$2,null)", [
+      event,
+      rows[0].id,
+    ]);
+  }
+  const registrations = async (status) =>
+    (
+      await admin.query(
+        'select id from event_registrations where event_id = $1 and status = $2 order by created_at,id',
+        [event, status],
+      )
+    ).rows.map(({ id }) => id);
+  const initiallyConfirmed = await registrations('confirmed');
+  const firstWaitlisted = (await registrations('waitlisted')).slice(0, 2);
+  const registrationsToRemove = initiallyConfirmed.slice(0, 2);
+  await Promise.all(
+    eventManagers.map((manager, index) =>
+      manager.query('select remove_event_registration($1,$2)', [
+        event,
+        registrationsToRemove[index],
+      ]),
+    ),
+  );
+  const confirmedAfterRemovals = await registrations('confirmed');
+  assert.equal(confirmedAfterRemovals.length, 5);
+  assert.deepEqual(
+    confirmedAfterRemovals.filter((id) => !initiallyConfirmed.includes(id)).sort(),
+    firstWaitlisted.sort(),
+  );
+  assert.ok(registrationsToRemove.every((id) => !confirmedAfterRemovals.includes(id)));
+  console.log(
+    'PASS: simultaneous manager removals preserve capacity and promote waitlisted participants in FIFO order.',
+  );
   const { rows: duplicateSubmissions } = await admin.query(
     `insert into projects(owner_id,slug,title,description,visibility,github_url)
      values ($1,'concurrent-project-1','First test project','Fictional project for concurrent moderation','public','https://github.com/test/review'),

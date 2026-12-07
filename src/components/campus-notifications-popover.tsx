@@ -2,11 +2,14 @@
 
 import { useId, useState } from 'react';
 import { Bell, ChevronDown } from 'lucide-react';
-import type { CampusNotification } from '@/lib/campus-notifications';
+import { groupCampusNotifications } from '@/lib/campus-notifications';
 import { languageTags } from '@/lib/i18n/routing';
 import { eventTimeZone } from '@/lib/utils';
+import { useCampusNotifications } from './campus-notification-state';
 import { useI18n } from './i18n/provider';
+import Link from './localized-link';
 import { Button } from './ui/button';
+import { Card } from './ui/card';
 import { Tooltip } from './ui/tooltip';
 import {
   Popover,
@@ -17,31 +20,18 @@ import {
 } from './ui/overlays';
 import styles from './campus-notifications-popover.module.css';
 
-export function CampusNotificationsPopover({
-  notifications,
-  onRead,
-  onReadAll,
-}: {
-  notifications: readonly CampusNotification[];
-  onRead: (id: string) => void;
-  onReadAll: () => void;
-}) {
+export function CampusNotificationsPopover({ onNavigate }: { onNavigate?: () => void }) {
+  const { notifications } = useCampusNotifications();
   const { language, t } = useI18n();
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const detailsPrefix = useId();
+  const [open, setOpen] = useState(false);
   const locale = languageTags[language];
   const unread = notifications.filter((notification) => !notification.read).length;
   const unreadLabel = t('Sin leer');
   const title = t('Notificaciones');
   const count = new Intl.NumberFormat(locale).format(unread);
-  const dates = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: eventTimeZone,
-  });
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <Tooltip label={title} render={<Button type="button" variant="outline" size="icon" />} />
@@ -55,25 +45,102 @@ export function CampusNotificationsPopover({
       <PopoverContent side="top" align="end" sideOffset={10} className={styles.panel}>
         <header className={styles.header}>
           <PopoverTitle>{title}</PopoverTitle>
-          {notifications.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className={styles.markAll}
-              aria-disabled={unread === 0}
-              onClick={() => {
-                if (unread > 0) onReadAll();
-              }}
-            >
-              {t('Marcar todas como leídas')}
-            </Button>
-          )}
+          <ReadAll />
         </header>
         {notifications.length > 0 ? (
+          <NotificationGroups />
+        ) : (
+          <PopoverDescription className={styles.empty}>
+            {t('Todavía no hay notificaciones para mostrar.')}
+          </PopoverDescription>
+        )}
+        <div className={styles.feedLink}>
+          <Button asChild variant="ghost" size="sm">
+            <Link
+              href="/dashboard/notifications"
+              onNavigate={() => {
+                setOpen(false);
+                onNavigate?.();
+              }}
+            >
+              {t('Ver todas las notificaciones')}
+            </Link>
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function CampusNotificationFeed() {
+  const { notifications } = useCampusNotifications();
+  const { t } = useI18n();
+
+  return (
+    <Card className="gap-0 py-0">
+      {notifications.length ? (
+        <>
+          <header className={styles.header}>
+            <h2>{t('Actividad reciente')}</h2>
+            <ReadAll />
+          </header>
+          <NotificationGroups />
+        </>
+      ) : (
+        <p className={styles.empty}>{t('Todavía no hay notificaciones para mostrar.')}</p>
+      )}
+    </Card>
+  );
+}
+
+function ReadAll() {
+  const { notifications, onReadAll } = useCampusNotifications();
+  const { t } = useI18n();
+  const hasUnread = notifications.some((notification) => !notification.read);
+  if (!notifications.length) return null;
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className={styles.markAll}
+      aria-disabled={!hasUnread}
+      onClick={() => {
+        if (hasUnread) onReadAll();
+      }}
+    >
+      {t('Marcar todas como leídas')}
+    </Button>
+  );
+}
+
+function NotificationGroups() {
+  const { notifications, onRead } = useCampusNotifications();
+  const { language, t } = useI18n();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const prefix = useId();
+  const locale = languageTags[language];
+  const dateLabel = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+  const timeLabel = new Intl.DateTimeFormat(locale, {
+    timeStyle: 'short',
+    timeZone: eventTimeZone,
+  });
+
+  return (
+    <div>
+      {groupCampusNotifications(notifications).map(({ date, entries }) => (
+        <section key={date ?? 'undated'} className={styles.group}>
+          <h3 className={styles.groupTitle}>
+            {date ? (
+              <time dateTime={date}>{dateLabel.format(new Date(date))}</time>
+            ) : (
+              t('Sin fecha')
+            )}
+          </h3>
           <ul className={styles.list}>
-            {notifications.map((notification, index) => {
-              const detailsId = `${detailsPrefix}-${index}`;
+            {entries.map((notification, index) => {
+              const detailsId = `${prefix}-${date ?? 'undated'}-${index}`;
               const hasDetails = Boolean(notification.description);
               const isExpanded = hasDetails && expanded === notification.id;
               const createdAt = new Date(notification.createdAt);
@@ -96,10 +163,12 @@ export function CampusNotificationsPopover({
                     <span className={styles.notificationTitle}>{notification.title}</span>
                     <span className={styles.meta}>
                       <span className={styles.status}>
-                        {notification.read ? t('Leída') : unreadLabel}
+                        {notification.read ? t('Leída') : t('Sin leer')}
                       </span>
                       {validDate && (
-                        <time dateTime={createdAt.toISOString()}>{dates.format(createdAt)}</time>
+                        <time dateTime={createdAt.toISOString()}>
+                          {timeLabel.format(createdAt)}
+                        </time>
                       )}
                     </span>
                     {hasDetails && <ChevronDown size={16} aria-hidden="true" />}
@@ -113,12 +182,8 @@ export function CampusNotificationsPopover({
               );
             })}
           </ul>
-        ) : (
-          <PopoverDescription className={styles.empty}>
-            {t('Todavía no hay notificaciones para mostrar.')}
-          </PopoverDescription>
-        )}
-      </PopoverContent>
-    </Popover>
+        </section>
+      ))}
+    </div>
   );
 }

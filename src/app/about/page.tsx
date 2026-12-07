@@ -1,20 +1,33 @@
-import { ArrowRight, MapPin, Plus } from 'lucide-react';
+import Image from 'next/image';
+import {
+  ArrowRight,
+  Code2,
+  DoorOpen,
+  HandHeart,
+  MapPin,
+  Network,
+  Plus,
+  Share2,
+  Wrench,
+} from 'lucide-react';
 import { FrontierMap } from '@/components/frontier-map';
+import { PublicPageMotion } from '@/components/public-page-motion';
+import { CommunityChannelLinks } from '@/components/community-channel-links';
 import { JsonLd } from '@/components/json-ld';
 import { pick } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { faqEntities, localizeMetadata } from '@/lib/seo';
 import Link from '@/components/localized-link';
-import { PageIntro } from '@/components/sections';
+import { Button } from '@/components/ui/button';
 import { content } from '@/lib/data';
-import styles from '../public-info.module.css';
+import styles from './about.module.css';
 
 const principles = [
-  ['Puertas abiertas.', 'Empezar de cero también es empezar.'],
-  ['Aprender haciendo.', 'Preguntar, probar, equivocarse y volver a intentar.'],
-  ['Compartir para crecer.', 'El conocimiento vale más cuando circula.'],
-  ['Respeto por las personas.', 'La diversidad de experiencias nos hace mejores.'],
-];
+  [DoorOpen, 'Puertas abiertas.', 'Empezar de cero también es empezar.', 'green'],
+  [Wrench, 'Aprender haciendo.', 'Preguntar, probar, equivocarse y volver a intentar.', 'ochre'],
+  [Share2, 'Compartir para crecer.', 'El conocimiento vale más cuando circula.', 'earth'],
+  [HandHeart, 'Respeto por las personas.', 'La diversidad de experiencias nos hace mejores.', 'sand'],
+] as const;
 const pageMetadata = {
   title: 'Desde Iguazú, hacia el mundo',
   description:
@@ -96,75 +109,106 @@ export default async function About() {
     ],
   });
   return (
-    <div className={`container page-content ${styles.page}`}>
-      <header className={styles.aboutHero}>
-        <PageIntro
-          label={t('Nuestra historia')}
-          title={page?.title || t('El talento está acá. Las oportunidades también pueden estarlo.')}
-        >
+    <PublicPageMotion className={`container page-content ${styles.page}`}>
+      <header className={styles.hero} data-public-enter>
+        <h1>
+          {page?.title || t('El talento está acá. Las oportunidades también pueden estarlo.')}
+        </h1>
+        <div className={styles.heroAside}>
           <p>
             {t(
               'IGUA.DEV nace para conectar a quienes quieren aprender, crear y hacer crecer la tecnología desde Puerto Iguazú.',
             )}
           </p>
-        </PageIntro>
-        <div className={styles.frontier}>
+          <Link className="text-link" href="/events">
+            {t('Explorar eventos')}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+
+      <section className={styles.mosaic} aria-labelledby="about-story">
+        <article className={`${styles.panel} ${styles.story}`} data-scroll-motion>
+          <Image
+            className={styles.symbol}
+            src="/brand/symbol-reverse.svg"
+            alt=""
+            width={240}
+            height={200}
+            unoptimized
+          />
+          <h2 id="about-story">{t('Un punto de encuentro.')}</h2>
+          <div className={styles.storyText}>
+            <p className={styles.storyBody}>
+              {page?.body ||
+                t(
+                  'Somos una comunidad independiente de developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología. Queremos que una idea encuentre a su equipo, que una pregunta abra una conversación y que aprender no sea una tarea solitaria.',
+                )}
+            </p>
+            <p>
+              {t(
+                'Nuestra ciudad es parte de una región que conecta Argentina, Brasil y Paraguay. Esa cercanía nos inspira a pensar sin fronteras, con los pies en Iguazú.',
+              )}
+            </p>
+          </div>
+        </article>
+        <div className={`${styles.panel} ${styles.frontier}`} data-scroll-motion>
           <FrontierMap language={language} />
           <p>
             <MapPin size={17} aria-hidden="true" />
             {t('Desde Puerto Iguazú, Misiones, Argentina.')}
           </p>
         </div>
-      </header>
-
-      <section className={styles.story} aria-labelledby="about-story">
-        <div>
-          <h2 id="about-story">{t('Un punto de encuentro.')}</h2>
-          <p className={styles.storyBody}>
-            {page?.body ||
-              t(
-                'Somos una comunidad independiente de developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología. Queremos que una idea encuentre a su equipo, que una pregunta abra una conversación y que aprender no sea una tarea solitaria.',
-              )}
-          </p>
-          <p>
-            {t(
-              'Nuestra ciudad es parte de una región que conecta Argentina, Brasil y Paraguay. Esa cercanía nos inspira a pensar sin fronteras, con los pies en Iguazú.',
-            )}
-          </p>
-        </div>
-        <div className={styles.storyNotes}>
-          <div>
+        <article className={`${styles.panel} ${styles.note}`} data-tone="earth" data-scroll-motion>
+          <Code2 className={styles.noteIcon} size={30} strokeWidth={1.6} aria-hidden="true" />
+          <div className={styles.noteBody}>
             <h3>{t('Construir desde donde estamos.')}</h3>
             <p>
               {t(
                 'No hace falta esperar a mudarse a una capital tecnológica para empezar. Queremos crear espacios para compartir conocimiento y convertir problemas reales en proyectos útiles.',
               )}
             </p>
+            <Link className="text-link" href="/projects">
+              {t('Ver proyectos')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
-          <div>
+        </article>
+        <article className={`${styles.panel} ${styles.note}`} data-tone="ochre" data-scroll-motion>
+          <Network className={styles.noteIcon} size={30} strokeWidth={1.6} aria-hidden="true" />
+          <div className={styles.noteBody}>
             <h3>{t('Una comunidad, muchos caminos.')}</h3>
             <p>
               {t(
                 'Nos interesa el software, el diseño, los datos, la inteligencia artificial, las tecnologías emergentes y todo lo que todavía nos queda por descubrir. Ninguna tecnología define quién puede participar.',
               )}
             </p>
+            <Link className="text-link" href="/programs">
+              {t('Explorar programas')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
-        </div>
+        </article>
       </section>
+
+      <CommunityChannelLinks className={styles.channels} title={t('Sumate a la conversación')} />
 
       <section className={styles.values} aria-labelledby="about-values">
         <h2 id="about-values">{t('Lo que nos guía.')}</h2>
-        <ul>
-          {principles.map(([title, description]) => (
-            <li key={title}>
-              <h3>{t(title)}</h3>
-              <p>{t(description)}</p>
+        <ul className={styles.principles} role="list" data-scroll-motion>
+          {principles.map(([Icon, title, description, tone]) => (
+            <li key={title} className={`${styles.panel} ${styles.principle}`} data-tone={tone}>
+              <Icon className={styles.principleIcon} size={32} strokeWidth={1.5} aria-hidden="true" />
+              <div>
+                <h3>{t(title)}</h3>
+                <p>{t(description)}</p>
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className={styles.faq} aria-labelledby="faq-title">
+      <section id="faq" className={styles.faq} aria-labelledby="faq-title" data-scroll-motion>
         <div>
           <h2 id="faq-title">
             {pick(language, {
@@ -195,7 +239,7 @@ export default async function About() {
         </div>
       </section>
 
-      <section className={styles.callout} aria-labelledby="about-organization">
+      <section className={`${styles.panel} ${styles.callout}`} aria-labelledby="about-organization" data-scroll-motion>
         <div>
           <h2 id="about-organization">{t('La organización también se construye.')}</h2>
           <p>
@@ -204,13 +248,15 @@ export default async function About() {
             )}
           </p>
         </div>
-        <Link href="/join" className="button button-primary">
-          {t('Sumate a la comunidad')}
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>
+        <Button asChild>
+          <Link href="/join">
+            {t('Sumate a la comunidad')}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </Button>
       </section>
 
       <JsonLd data={faqEntities(language, faqs)} />
-    </div>
+    </PublicPageMotion>
   );
 }

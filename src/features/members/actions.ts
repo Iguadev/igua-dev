@@ -186,6 +186,24 @@ export async function saveProfileVisibility(_state: FormState, form: FormData): 
   return { ok: true, message: 'Visibilidad actualizada.' };
 }
 
+export async function saveCommunityUpdates(_state: FormState, form: FormData): Promise<FormState> {
+  const member = await requireMember();
+  if (!member.profile?.onboarded || form.get('preferences') !== 'community-updates') {
+    return { message: 'No pudimos guardar tu preferencia. Intentá de nuevo.' };
+  }
+
+  const { error } = await member.client.rpc('set_community_updates', {
+    p_updates: form.get('updates') === 'on',
+  });
+  if (error?.code === 'PGRST202') {
+    return { message: 'Por ahora, guardá esta preferencia desde la pestaña Perfil.' };
+  }
+  if (error) return { message: 'No pudimos guardar tu preferencia. Intentá de nuevo.' };
+
+  revalidatePath('/dashboard/settings');
+  return { ok: true, message: 'Guardamos tu preferencia de novedades.' };
+}
+
 export async function requestDeletion(_state: FormState, form: FormData): Promise<FormState> {
   const member = await requireMember();
   if (form.get('confirm') !== 'on')

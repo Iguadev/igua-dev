@@ -243,13 +243,31 @@ export function eventEntities(
     ends_at: string;
     status: string;
     venues: { name: string; address: string } | null;
+    modality?: 'in_person' | 'online' | 'hybrid' | null;
   },
   image?: string | null,
+  organizers: readonly { kind: 'igua' | 'member' | 'external'; display_name: string }[] = [],
 ) {
   const origin = new URL('/', publicOrigin).href;
   const url = new URL(languagePath(language, `/events/${event.slug}`), publicOrigin).href;
   const cancelled = event.status === 'cancelled';
   const completed = event.status === 'completed';
+  const venue =
+    event.venues && event.modality !== 'online'
+      ? { '@type': 'Place', name: event.venues.name, address: event.venues.address }
+      : undefined;
+  const online =
+    event.modality === 'online' || event.modality === 'hybrid'
+      ? { '@type': 'VirtualLocation', url }
+      : undefined;
+  const attendanceMode =
+    venue && online
+      ? 'MixedEventAttendanceMode'
+      : online
+        ? 'OnlineEventAttendanceMode'
+        : venue
+          ? 'OfflineEventAttendanceMode'
+          : undefined;
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -260,24 +278,15 @@ export function eventEntities(
     endDate: event.ends_at,
     inLanguage: languageTags[language],
     eventStatus: `https://schema.org/${cancelled ? 'EventCancelled' : completed ? 'EventCompleted' : 'EventScheduled'}`,
-    eventAttendanceMode: event.venues ? 'https://schema.org/OfflineEventAttendanceMode' : undefined,
-    location: event.venues
-      ? {
-          '@type': 'Place',
-          name: event.venues.name,
-          address: event.venues.address,
-        }
-      : {
-          '@type': 'Place',
-          name: 'Puerto Iguazú',
-          address: {
-            '@type': 'PostalAddress',
-            addressLocality: 'Puerto Iguazú',
-            addressRegion: 'Misiones',
-            addressCountry: 'AR',
-          },
-        },
-    organizer: { '@id': `${origin}#organization` },
+    eventAttendanceMode: attendanceMode ? `https://schema.org/${attendanceMode}` : undefined,
+    location: venue && online ? [venue, online] : (venue ?? online),
+    organizer: organizers.length
+      ? organizers.map(({ kind, display_name }) =>
+          kind === 'igua'
+            ? { '@id': `${origin}#organization` }
+            : { ...(kind === 'member' ? { '@type': 'Person' } : {}), name: display_name },
+        )
+      : undefined,
     isAccessibleForFree: true,
     ...(image ? { image } : {}),
     url,
