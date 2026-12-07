@@ -1,7 +1,64 @@
-.account {
+.panel {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.account,
+.preferences {
   display: grid;
-  width: min(100%, 42rem);
+  min-inline-size: 0;
   gap: 1rem;
+}
+
+.account section {
+  min-inline-size: 0;
+  scroll-margin-block-start: 1rem;
+}
+
+.settingCard {
+  gap: 0.875rem;
+  padding-block: var(--panel-padding);
+}
+
+.cardHeading {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+}
+
+.cardCopy {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.settingIcon {
+  inline-size: 2.375rem;
+  block-size: 2.375rem;
+  padding: 0.5625rem;
+  border-radius: var(--control-radius);
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.deletion .settingCard {
+  border-color: color-mix(in srgb, var(--destructive) 24%, var(--border));
+}
+
+.deletion .settingIcon {
+  background: color-mix(in srgb, var(--destructive) 12%, var(--card));
+  color: var(--destructive);
+}
+
+@container (min-width: 48rem) {
+  .account {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: start;
+  }
 }
 
 .heading {
@@ -12,24 +69,28 @@
   overflow-wrap: anywhere;
 }
 
-.profileLink {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.cardBody {
+  margin-inline: 1.25rem;
+  padding: 0.875rem 0 0;
+  border-block-start: 1px solid var(--border);
 }
 
-.profileLink:hover {
-  color: var(--primary);
-}
-
-.deletionForm:global(.form) {
+.cardBody :global(.form) {
   max-width: none;
-  gap: 1rem;
+  gap: 0.875rem;
 }
 
-.deletionForm :global(.button) {
-  max-width: 100%;
+.cardBody :global(.button) {
+  max-inline-size: 100%;
+  min-block-size: var(--control-height);
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.loading {
+  width: min(36rem, 100%);
+  min-height: 5rem;
+  border-radius: var(--control-radius);
+  background: var(--surface);
 }

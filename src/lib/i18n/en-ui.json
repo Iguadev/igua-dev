@@ -95,6 +95,8 @@
   "Inscripciones": "Registrations",
   "Hay lugar para vos": "There is a place for you",
   "Finalizado": "Completed",
+  "Empieza en": "Starts in",
+  "En curso": "In progress",
   "Inscripciones abiertas": "Registration open",
   "Inscripciones cerradas": "Registration closed",
   "Lugar a confirmar": "Venue to be confirmed",
@@ -166,10 +168,15 @@
   "Navegación del campus": "Campus navigation",
   "Menú del campus": "Campus menu",
   "Cerrar menú del campus": "Close campus menu",
+  "Expandir menú lateral": "Expand sidebar",
+  "Plegar menú lateral": "Collapse sidebar",
   "Volver al sitio": "Back to the site",
   "Menú de la cuenta": "Account menu",
   "Tu cuenta": "Your account",
   "Ajustes": "Settings",
+  "Perfil": "Profile",
+  "Cuenta": "Account",
+  "Vistas de ajustes": "Settings views",
   "Idioma": "Language",
   "Tu comunidad": "Your community",
   "Resumen": "Overview",
@@ -346,5 +353,7 @@
   "Elegí una foto de hasta 2 MB y describí qué muestra.": "Choose a photo up to 2 MB and describe what it shows.",
   "Ingresá un enlace válido de YouTube o Vimeo.": "Enter a valid YouTube or Vimeo link.",
   "No pudimos subir la foto.": "We couldn’t upload the photo.",
-  "Revisá el título y los horarios de la actividad.": "Check the activity title and times."
+  "Revisá el título y los horarios de la actividad.": "Check the activity title and times.",
+  "Aprendizaje": "Learning",
+  "Cursos": "Courses"
 }

@@ -1,13 +1,22 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { usePathname, useSearchParams, useSelectedLayoutSegment } from 'next/navigation';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Bookmark,
   CalendarDays,
   Check,
-  ChevronsUpDown,
+  ChevronDown,
+  ChevronRight,
   Coins,
   FolderGit2,
   Globe,
@@ -16,14 +25,15 @@ import {
   LogOut,
   PanelLeft,
   Settings,
-  ShieldCheck,
   UserRound,
   Wallet,
+  X,
 } from 'lucide-react';
 import { signOut } from '@/features/auth/actions';
+import { campusSidebarPreferenceKey } from '@/lib/campus-sidebar';
 import { formatInitialWalletBalances } from '@/lib/campus-wallet';
 import { languagePath, languages, languageTags } from '@/lib/i18n/routing';
-import { Wordmark } from './brand';
+import { Symbol, Wordmark } from './brand';
 import { CampusLinkStatus } from './campus-link-status';
 import { CampusNotificationsPopover } from './campus-notifications-popover';
 import { useI18n } from './i18n/provider';
@@ -32,8 +42,8 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
-  DialogIconClose,
   DialogTitle,
   DialogTrigger,
   DropdownMenu,
@@ -47,27 +57,46 @@ import { Tooltip } from './ui/tooltip';
 import styles from './campus.module.css';
 
 const sections = [
-  { segment: null, href: '/dashboard', label: 'Mi espacio', Icon: LayoutGrid },
-  { segment: 'courses', href: '/dashboard/courses', label: 'Mis cursos', Icon: GraduationCap },
   {
-    segment: 'resources',
-    href: '/dashboard/resources',
-    label: 'Recursos guardados',
-    Icon: Bookmark,
+    title: 'Aprendizaje',
+    links: [
+      { segment: null, href: '/dashboard', label: 'Inicio', Icon: LayoutGrid },
+      { segment: 'courses', href: '/dashboard/courses', label: 'Cursos', Icon: GraduationCap },
+      { segment: 'resources', href: '/dashboard/resources', label: 'Recursos', Icon: Bookmark },
+    ],
   },
-  { segment: 'events', href: '/dashboard/events', label: 'Mis eventos', Icon: CalendarDays },
-  { segment: 'projects', href: '/dashboard/projects', label: 'Mis proyectos', Icon: FolderGit2 },
-  { segment: 'profile', href: '/dashboard/profile', label: 'Mi perfil', Icon: UserRound },
+  {
+    title: 'Comunidad',
+    links: [
+      { segment: 'events', href: '/dashboard/events', label: 'Eventos', Icon: CalendarDays },
+      { segment: 'projects', href: '/dashboard/projects', label: 'Proyectos', Icon: FolderGit2 },
+    ],
+  },
 ] as const;
+const sectionLabels = new Map<string, string>([
+  ...sections.flatMap(({ links }) =>
+    links.flatMap(({ segment, label }) => (segment ? [[segment, label] as const] : [])),
+  ),
+  ['profile', 'Mi perfil'],
+  ['settings', 'Ajustes'],
+  ['wallet', 'Billetera'],
+  ['notifications', 'Notificaciones'],
+]);
 const languageNames = { es: 'Español', pt: 'Português', en: 'English' };
 
 type NavigationProps = {
   memberName?: string | null;
-  canAdminister: boolean;
+  administration: ReactNode;
   courseEnrollmentCount: number;
 };
 
-function CampusBrand({ onNavigate }: { onNavigate?: () => void }) {
+function CampusBrand({
+  showCompactMark = false,
+  onNavigate,
+}: {
+  showCompactMark?: boolean;
+  onNavigate?: () => void;
+}) {
   const { t } = useI18n();
   return (
     <Link
@@ -77,61 +106,109 @@ function CampusBrand({ onNavigate }: { onNavigate?: () => void }) {
       onNavigate={onNavigate}
     >
       <Wordmark />
+      {showCompactMark && <Symbol className={styles.compactMark} />}
     </Link>
   );
 }
 
 function SidebarSections({
-  canAdminister,
+  collapsed = false,
   courseEnrollmentCount,
   onNavigate,
-}: Pick<NavigationProps, 'canAdminister' | 'courseEnrollmentCount'> & { onNavigate?: () => void }) {
+  prefetchOnIntent = false,
+}: Pick<NavigationProps, 'courseEnrollmentCount'> & {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+  prefetchOnIntent?: boolean;
+}) {
   const active = useSelectedLayoutSegment();
   const { language, t } = useI18n();
   const courseCount = new Intl.NumberFormat(languageTags[language]).format(courseEnrollmentCount);
+  const siteLabel = t('Volver al sitio');
+  const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
+  const prefetchTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(prefetchTimer.current), []);
+
+  function queuePrefetch(href: string) {
+    window.clearTimeout(prefetchTimer.current);
+    prefetchTimer.current = window.setTimeout(() => setPrefetchHref(href), 150);
+  }
+
+  function clearPrefetchIntent() {
+    window.clearTimeout(prefetchTimer.current);
+    setPrefetchHref(null);
+  }
+
+  const siteLink = (
+    <Link className={styles.utilityLink} href="/" onNavigate={onNavigate}>
+      <Globe size={18} strokeWidth={1.75} aria-hidden="true" />
+      <span className={styles.linkLabel}>{siteLabel}</span>
+      <ArrowUpRight className={styles.siteArrow} size={14} aria-hidden="true" />
+    </Link>
+  );
 
   return (
     <div className={styles.sidebarScroll}>
       <nav aria-label={t('Navegación del campus')} className={styles.navigation}>
-        <ul>
-          {sections.map(({ segment, href, label, Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                prefetch={active !== segment}
-                aria-current={active === segment ? 'page' : undefined}
-                onNavigate={onNavigate}
-                className={styles.navLink}
-              >
-                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                <span>{t(label)}</span>
-                {segment === 'courses' && (
-                  <Badge variant="secondary" className={styles.courseCount}>
-                    {courseCount}
-                    <span className="sr-only">
-                      {' '}
-                      {courseEnrollmentCount === 1 ? t('Inscripción') : t('Inscripciones')}
-                    </span>
-                  </Badge>
-                )}
-                <CampusLinkStatus />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {sections.map(({ title, links }) => (
+          <div className={styles.navGroup} key={title}>
+            <p className={styles.groupLabel} aria-hidden="true">
+              {t(title)}
+            </p>
+            <ul aria-label={t(title)} role="list">
+              {links.map(({ segment, href, label, Icon }) => {
+                const linkLabel = t(label);
+                const link = (
+                  <Link
+                    href={href}
+                    prefetch={active === segment ? false : prefetchHref === href ? true : undefined}
+                    aria-current={active === segment ? 'page' : undefined}
+                    onNavigate={onNavigate}
+                    className={styles.navLink}
+                    onPointerEnter={
+                      prefetchOnIntent && active !== segment
+                        ? (event) => {
+                            if (event.pointerType === 'mouse') queuePrefetch(href);
+                          }
+                        : undefined
+                    }
+                    onFocus={
+                      prefetchOnIntent && active !== segment
+                        ? (event) => {
+                            if (event.currentTarget.matches(':focus-visible')) queuePrefetch(href);
+                          }
+                        : undefined
+                    }
+                    onPointerLeave={prefetchOnIntent ? clearPrefetchIntent : undefined}
+                    onBlur={prefetchOnIntent ? clearPrefetchIntent : undefined}
+                  >
+                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <span className={styles.linkLabel}>{linkLabel}</span>
+                    {segment === 'courses' && courseEnrollmentCount > 0 && (
+                      <Badge variant="secondary" className={styles.courseCount}>
+                        {courseCount}
+                        <span className="sr-only">
+                          {' '}
+                          {courseEnrollmentCount === 1 ? t('Inscripción') : t('Inscripciones')}
+                        </span>
+                      </Badge>
+                    )}
+                    <CampusLinkStatus />
+                  </Link>
+                );
+                return (
+                  <li key={href}>
+                    {collapsed ? <Tooltip label={linkLabel} side="right" render={link} /> : link}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className={styles.utilities}>
-        {canAdminister && (
-          <Link className={styles.utilityLink} href="/admin" onNavigate={onNavigate}>
-            <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span>{t('Administración')}</span>
-          </Link>
-        )}
-        <Link className={styles.utilityLink} href="/" onNavigate={onNavigate}>
-          <Globe size={18} strokeWidth={1.75} aria-hidden="true" />
-          <span>{t('Volver al sitio')}</span>
-          <ArrowUpRight className={styles.siteArrow} size={14} aria-hidden="true" />
-        </Link>
+        {collapsed ? <Tooltip label={siteLabel} side="right" render={siteLink} /> : siteLink}
       </div>
     </div>
   );
@@ -139,11 +216,8 @@ function SidebarSections({
 
 function CampusAccount({
   memberName,
-  canAdminister,
-  onNavigate,
-}: Pick<NavigationProps, 'memberName' | 'canAdminister'> & {
-  onNavigate?: () => void;
-}) {
+  administration,
+}: Pick<NavigationProps, 'memberName' | 'administration'>) {
   const { language, t } = useI18n();
   const segment = useSelectedLayoutSegment();
   const pathname = usePathname();
@@ -153,6 +227,7 @@ function CampusAccount({
   const [, signOutAction, signingOut] = useActionState(signOut, {});
   const { usd, iguacoins } = formatInitialWalletBalances(language);
   const name = memberName?.trim();
+  const accountLabel = t('Menú de la cuenta');
   const initials = name
     ?.split(/\s+/)
     .slice(0, 2)
@@ -162,37 +237,15 @@ function CampusAccount({
 
   return (
     <div className={styles.account}>
-      <div className={styles.accountActions}>
-        <Tooltip
-          label={t('Billetera')}
-          aria-label={`${t('Billetera')}. ${usd}. ${iguacoins} Iguacoins`}
-          render={
-            <Link
-              className={styles.walletLink}
-              href="/dashboard/wallet"
-              aria-current={segment === 'wallet' ? 'page' : undefined}
-              onNavigate={onNavigate}
-            />
-          }
-        >
-          <span className={styles.walletAmount} aria-hidden="true">
-            <Wallet size={18} strokeWidth={1.75} className={styles.walletCurrencyIcon} />
-            {usd}
-          </span>
-          <span className={styles.walletAmount} aria-hidden="true">
-            <Coins size={18} strokeWidth={1.75} className={styles.walletCoinIcon} />
-            {iguacoins}
-          </span>
-        </Tooltip>
-        <CampusNotificationsPopover onNavigate={onNavigate} />
-      </div>
-      <form ref={formRef} action={signOutAction} />
+      <CampusNotificationsPopover />
+      <form ref={formRef} action={signOutAction} hidden />
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           className={styles.accountTrigger}
-          aria-label={name ? `${t('Menú de la cuenta')}, ${name}` : t('Menú de la cuenta')}
+          aria-label={name ? `${accountLabel}, ${name}` : accountLabel}
           aria-busy={signingOut}
           disabled={signingOut}
+          render={<Tooltip label={accountLabel} side="bottom" render={<button type="button" />} />}
         >
           <span className={styles.initials} aria-hidden="true">
             {initials || <UserRound size={16} />}
@@ -200,23 +253,44 @@ function CampusAccount({
           <span className={styles.memberName} title={name}>
             {signingOut ? t('Un momento…') : name || t('Tu cuenta')}
           </span>
-          <ChevronsUpDown size={16} className={styles.accountChevron} aria-hidden="true" />
+          <ChevronDown size={15} className={styles.accountChevron} aria-hidden="true" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" sideOffset={8} className={styles.accountMenu}>
+        <DropdownMenuContent
+          side="bottom"
+          align="end"
+          sideOffset={8}
+          className={styles.accountMenu}
+        >
+          <p className={styles.mobileAccountName}>{name || t('Tu cuenta')}</p>
           <DropdownMenuGroup>
             <DropdownMenuItem
-              render={<Link href="/dashboard/settings" onNavigate={onNavigate} />}
+              render={<Link href="/dashboard/profile" />}
+              aria-current={segment === 'profile' ? 'page' : undefined}
+            >
+              <UserRound aria-hidden="true" />
+              {t('Mi perfil')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={<Link href="/dashboard/settings" />}
               aria-current={segment === 'settings' ? 'page' : undefined}
             >
               <Settings aria-hidden="true" />
               {t('Ajustes')}
             </DropdownMenuItem>
-            {canAdminister && (
-              <DropdownMenuItem render={<Link href="/admin" onNavigate={onNavigate} />}>
-                <ShieldCheck aria-hidden="true" />
-                {t('Administración')}
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem
+              render={<Link href="/dashboard/wallet" />}
+              aria-current={segment === 'wallet' ? 'page' : undefined}
+              aria-label={`${t('Billetera')}. ${usd}. ${iguacoins} Iguacoins`}
+            >
+              <Wallet aria-hidden="true" />
+              {t('Billetera')}
+              <span className={styles.walletBalance} aria-hidden="true">
+                {usd}
+                <Coins size={13} />
+                {iguacoins}
+              </span>
+            </DropdownMenuItem>
+            {administration}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup aria-label={t('Idioma')}>
@@ -263,7 +337,35 @@ function CampusAccount({
 export function CampusNavigation(props: NavigationProps) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
+  const sectionLabel = segment ? sectionLabels.get(segment) : undefined;
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const shellRef = useRef<HTMLElement | null>(null);
+  const toggleLabel = t(collapsed ? 'Expandir menú lateral' : 'Plegar menú lateral');
+
+  useLayoutEffect(() => {
+    const shell = document.getElementById('campus-shell');
+    shellRef.current = shell;
+    try {
+      const saved = localStorage.getItem(campusSidebarPreferenceKey) === 'collapsed';
+      shell?.toggleAttribute('data-sidebar-collapsed', saved);
+      setCollapsed(saved);
+    } catch {
+      // The panel remains usable when browser storage is unavailable.
+    }
+  }, []);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    shellRef.current?.toggleAttribute('data-sidebar-collapsed', next);
+    setCollapsed(next);
+    try {
+      localStorage.setItem(campusSidebarPreferenceKey, next ? 'collapsed' : 'expanded');
+    } catch {
+      // Keep the current panel state for this visit.
+    }
+  }
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 56rem)');
@@ -283,47 +385,75 @@ export function CampusNavigation(props: NavigationProps) {
 
   return (
     <>
-      <aside className={styles.sidebar}>
+      <aside id="campus-sidebar" className={styles.sidebar}>
         <div className={styles.sidebarBrand}>
-          <CampusBrand />
+          <CampusBrand showCompactMark />
         </div>
+        <Tooltip
+          className={styles.sidebarToggle}
+          label={toggleLabel}
+          side="right"
+          aria-controls="campus-sidebar"
+          aria-expanded={!collapsed}
+          onClick={toggleSidebar}
+          render={<button type="button" />}
+        >
+          <span className={styles.sidebarToggleIcon}>
+            <ArrowLeft size={14} aria-hidden="true" />
+          </span>
+        </Tooltip>
         <SidebarSections
-          canAdminister={props.canAdminister}
+          collapsed={collapsed}
           courseEnrollmentCount={props.courseEnrollmentCount}
+          prefetchOnIntent
         />
-        <CampusAccount memberName={props.memberName} canAdminister={props.canAdminister} />
       </aside>
-      <div className={styles.mobileBar}>
-        <CampusBrand />
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Tooltip
-              label={t('Menú del campus')}
-              side="bottom"
-              render={<Button type="button" variant="outline" size="icon" />}
-            >
-              <PanelLeft size={21} aria-hidden="true" />
-            </Tooltip>
-          </DialogTrigger>
-          <DialogContent className={styles.drawer} aria-describedby={undefined}>
-            <DialogTitle className="sr-only">{t('Menú del campus')}</DialogTitle>
-            <div className={styles.drawerHeader}>
-              <CampusBrand onNavigate={() => setOpen(false)} />
-              <DialogIconClose label={t('Cerrar menú del campus')} />
+      <header className={styles.topbar}>
+        <div className={styles.topbarInner}>
+          <div className={styles.mobileNavigation}>
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Tooltip
+                  label={t('Menú del campus')}
+                  side="bottom"
+                  render={<Button type="button" variant="outline" size="icon" />}
+                >
+                  <PanelLeft size={20} aria-hidden="true" />
+                </Tooltip>
+              </DialogTrigger>
+              <DialogContent className={styles.drawer} aria-describedby={undefined}>
+                <DialogTitle className="sr-only">{t('Menú del campus')}</DialogTitle>
+                <div className={styles.drawerHeader}>
+                  <CampusBrand onNavigate={() => setOpen(false)} />
+                  <DialogClose asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={t('Cerrar menú del campus')}
+                    >
+                      <X size={18} aria-hidden="true" />
+                    </Button>
+                  </DialogClose>
+                </div>
+                <SidebarSections
+                  courseEnrollmentCount={props.courseEnrollmentCount}
+                  onNavigate={() => setOpen(false)}
+                />
+              </DialogContent>
+            </Dialog>
+            <CampusBrand />
+          </div>
+          {sectionLabel && (
+            <div className={styles.location}>
+              <Link href="/dashboard">{t('Mi espacio')}</Link>
+              <ChevronRight size={14} aria-hidden="true" />
+              <span>{t(sectionLabel)}</span>
             </div>
-            <SidebarSections
-              canAdminister={props.canAdminister}
-              courseEnrollmentCount={props.courseEnrollmentCount}
-              onNavigate={() => setOpen(false)}
-            />
-            <CampusAccount
-              memberName={props.memberName}
-              canAdminister={props.canAdminister}
-              onNavigate={() => setOpen(false)}
-            />
-          </DialogContent>
-        </Dialog>
-      </div>
+          )}
+          <CampusAccount memberName={props.memberName} administration={props.administration} />
+        </div>
+      </header>
     </>
   );
 }

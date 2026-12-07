@@ -1,4 +1,5 @@
-import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, Clock3, MapPin, Video } from 'lucide-react';
+import { Suspense } from 'react';
 import Link from '@/components/localized-link';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,8 +38,18 @@ type EventSummary = Pick<
 > & {
   venues: Pick<NonNullable<Event['venues']>, 'name'> | null;
 };
-type Registration = { id: string; status: RegistrationStatus; events: EventSummary | null };
-type EventRow = { id: string; event: EventSummary | null; registration?: RegistrationStatus };
+type Registration = {
+  id: string;
+  status: RegistrationStatus;
+  attended_at: string | null;
+  events: EventSummary | null;
+};
+type EventRow = {
+  id: string;
+  event: EventSummary | null;
+  registration?: RegistrationStatus;
+  attendedAt?: string | null;
+};
 
 export default async function MyEvents({
   searchParams,
@@ -56,7 +67,16 @@ export default async function MyEvents({
     <>
       <CampusBanner section="events" title={t('Mis eventos')} />
       <CampusViews label={t('Mis eventos')} current={current} items={items}>
-        {current === 'agenda' ? <UpcomingAgenda /> : <Registrations />}
+        <Suspense
+          key={current}
+          fallback={
+            <div className="min-h-32 rounded-panel border border-border bg-card" role="status">
+              <span className="sr-only">{t('Cargando…')}</span>
+            </div>
+          }
+        >
+          {current === 'agenda' ? <UpcomingAgenda /> : <Registrations />}
+        </Suspense>
       </CampusViews>
     </>
   );
@@ -66,7 +86,9 @@ async function Registrations() {
   const [{ t, language }, member] = await Promise.all([getI18n(), requireMember()]);
   const { data, error } = await member.client
     .from('event_registrations')
-    .select('id,status,events(title,slug,starts_at,ends_at,time_zone,status,modality,venues(name))')
+    .select(
+      'id,status,attended_at,events(title,slug,starts_at,ends_at,time_zone,status,modality,venues(name))',
+    )
     .eq('member_id', member.user.id)
     .order('created_at', { ascending: false })
     .overrideTypes<Registration[], { merge: false }>();
@@ -74,9 +96,10 @@ async function Registrations() {
   const upcoming: (EventRow & { event: EventSummary })[] = [];
   const history: EventRow[] = [];
   const now = Date.now();
-  for (const { id, events: event, status } of data ?? []) {
-    const row = { id: `registration-${id}`, event, registration: status };
+  for (const { id, events: event, status, attended_at: attendedAt } of data ?? []) {
+    const row = { id: `registration-${id}`, event, registration: status, attendedAt };
     if (
+      !attendedAt &&
       status !== 'cancelled' &&
       event?.status === 'published' &&
       Date.parse(event.ends_at) > now
@@ -111,9 +134,13 @@ async function Registrations() {
             </section>
           )}
           {history.length > 0 && (
-            <section className={styles.group} aria-labelledby="registration-history">
+            <section
+              id="event-history"
+              className={styles.group}
+              aria-labelledby="registration-history"
+            >
               <h3 id="registration-history">{t('Historial de inscripciones')}</h3>
-              <EventRows rows={history} />
+              <EventRows rows={history} historical />
             </section>
           )}
         </div>
@@ -123,7 +150,7 @@ async function Registrations() {
           title={t('Todavía no tenés inscripciones.')}
           description={t('Explorá la agenda para encontrar tu próximo encuentro.')}
           action={
-            <Button variant="outline" asChild>
+            <Button asChild>
               <Link href={agendaHref}>{t('Ver agenda')}</Link>
             </Button>
           }
@@ -167,7 +194,7 @@ async function UpcomingAgenda() {
   );
 }
 
-async function EventRows({ rows }: { rows: EventRow[] }) {
+async function EventRows({ rows, historical = false }: { rows: EventRow[]; historical?: boolean }) {
   const { t, language } = await getI18n();
   const statuses = {
     confirmed: t('Confirmada'),
@@ -176,9 +203,9 @@ async function EventRows({ rows }: { rows: EventRow[] }) {
   };
 
   return (
-    <Card className={styles.listCard}>
+    <Card className={styles.listCard} data-historical={historical || undefined}>
       <ul className={styles.list} role="list">
-        {rows.map(({ id, event, registration }) => (
+        {rows.map(({ id, event, registration, attendedAt }) => (
           <li key={id} className={styles.row}>
             <span className={styles.icon}>
               <CalendarDays size={20} aria-hidden="true" />
@@ -189,14 +216,19 @@ async function EventRows({ rows }: { rows: EventRow[] }) {
               </strong>
               {event && (
                 <div className={styles.metadata}>
-                  <time dateTime={event.starts_at}>
+                  <time className={styles.venue} dateTime={event.starts_at}>
+                    <Clock3 size={14} aria-hidden="true" />
                     {eventDate(event.starts_at, event.time_zone, languageTags[language])}
                   </time>
                   {(event.venues?.name ||
                     event.modality === 'online' ||
                     event.modality === 'hybrid') && (
                     <span className={styles.venue}>
-                      <MapPin size={14} aria-hidden="true" />
+                      {event.modality === 'online' ? (
+                        <Video size={14} aria-hidden="true" />
+                      ) : (
+                        <MapPin size={14} aria-hidden="true" />
+                      )}
                       <span>
                         {event.modality === 'online'
                           ? t('Online')
@@ -208,7 +240,7 @@ async function EventRows({ rows }: { rows: EventRow[] }) {
                   )}
                 </div>
               )}
-              {(registration || event?.status === 'cancelled') && (
+              {(registration || event?.status === 'cancelled' || attendedAt) && (
                 <div className={styles.badges}>
                   {registration && (
                     <StatusBadge tone={registrationTones[registration]}>
@@ -222,16 +254,24 @@ async function EventRows({ rows }: { rows: EventRow[] }) {
                       {t('Cancelado')}
                     </StatusBadge>
                   )}
+                  {attendedAt && (
+                    <StatusBadge tone="success">
+                      <Check aria-hidden="true" />
+                      {t('Asistencia registrada')}
+                    </StatusBadge>
+                  )}
                 </div>
               )}
             </div>
             {event && (
-              <Button variant="outline" size="sm" className={styles.action} asChild>
-                <Link href={`/events/${event.slug}`} aria-labelledby={`${id}-action ${id}-title`}>
-                  <span id={`${id}-action`}>{t('Ver encuentro')}</span>
-                  <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
-                </Link>
-              </Button>
+              <Link
+                className={styles.action}
+                href={`/events/${event.slug}`}
+                aria-labelledby={`${id}-action ${id}-title`}
+              >
+                <span id={`${id}-action`}>{t('Ver encuentro')}</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
             )}
           </li>
         ))}

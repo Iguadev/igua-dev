@@ -7,7 +7,7 @@ Mi espacio es el área privada de IGUA.DEV. Una persona con sesión activa y el 
 | Ruta                  | Qué muestra                                                                                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/dashboard`          | Resumen, cursos en progreso, inscripciones activas, proyectos propios y próximos encuentros publicados.                                                |
-| `/dashboard/courses`  | Inscripciones a cursos. `?tab=marketplace` abre el catálogo. Ambas vistas parten de un estado vacío mientras no haya una fuente de cursos.             |
+| `/dashboard/courses`  | Inscripciones a cursos. `?tab=marketplace` abre el catálogo de cursos externos, rutas de aprendizaje y talleres.                                         |
 | `/dashboard/events`   | Inscripciones propias agrupadas en próximos encuentros e historial. `?tab=agenda` muestra los próximos eventos publicados.                             |
 | `/dashboard/projects` | Proyectos propios, colaboraciones e invitaciones. `?tab=compartir` abre el formulario y `?equipo=ID` abre un equipo al que el integrante tiene acceso. |
 | `/dashboard/profile`  | Alta inicial o vista del perfil con los controles de visibilidad.                                                                                      |
@@ -18,10 +18,10 @@ Las notificaciones se abren desde el menú del campus y parten de una lista vac�
 
 ## Dónde cambiar cada parte
 
-- El [layout](../src/app/dashboard/layout.tsx) valida la sesión y el alta inicial. La [navegación del campus](../src/components/campus-navigation.tsx) se comparte entre las vistas y adapta el menú a pantallas chicas.
+- El [layout](../src/app/dashboard/layout.tsx) valida la sesión y el alta inicial. La [navegación del campus](../src/components/campus-navigation.tsx) usa un menú desplegable en pantallas chicas. En escritorio, el navegador recuerda si el menú lateral quedó plegado.
 - Las vistas están en [`src/app/dashboard/`](../src/app/dashboard/). [`CampusViews`](../src/app/dashboard/campus-views.tsx) organiza las pestañas por URL. Las lecturas privadas usan el cliente Supabase de la sesión y las políticas RLS.
 - Los cambios de perfil, eventos y proyectos pasan por Server Actions. Cada acción vuelve a verificar la identidad y los permisos. [Arquitectura](ARCHITECTURE.md)
-- Los enlaces visibles del menú precargan las secciones principales. Si la vista sigue pendiente, el [límite de carga](../src/app/dashboard/loading.tsx) muestra el [loader del sistema de diseño](DESIGN-SYSTEM.md#carga) y el menú sigue disponible. En móvil, los enlaces se hacen visibles al abrir el menú.
+- Los enlaces del menú usan la precarga parcial de Next.js. En escritorio, mantener el cursor o el foco sobre un enlace prepara esa sección. Mientras llega el contenido privado, el [límite de carga](../src/app/dashboard/loading.tsx) muestra una plantilla estática y el menú sigue disponible.
 
 ## Cómo verificar un cambio
 

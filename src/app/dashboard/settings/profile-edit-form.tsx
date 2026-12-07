@@ -4,6 +4,7 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -16,21 +17,31 @@ import { notify } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import styles from './profile-edit-form.module.css';
 
-function draftSignature(data: FormData) {
-  const entries = [...data].filter(([name, value]) => !name.startsWith('$ACTION_') && value !== '');
+function readDraft(data: FormData) {
+  const entries = [...data].filter(
+    ([name, value]) => name !== 'updates' && !name.startsWith('$ACTION_') && value !== '',
+  );
   // Group by field name while preserving the order of values in multi-value fields.
   entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return JSON.stringify(entries);
+  return { fields: JSON.stringify(entries), updates: data.get('updates') === 'on' };
+}
+
+type Draft = ReturnType<typeof readDraft>;
+
+function hasChanges(draft: Draft, baseline: Draft | null) {
+  return !baseline || draft.updates !== baseline.updates || draft.fields !== baseline.fields;
 }
 
 export function ProfileEditForm({
   action,
   children,
   className,
+  savedUpdates,
 }: {
   action: FormAction;
   children: ReactNode;
   className?: string;
+  savedUpdates: boolean;
 }) {
   const { t } = useI18n();
   const [state, formAction, pending] = useActionState(action, {});
@@ -42,9 +53,17 @@ export function ProfileEditForm({
   const fields = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement>(null);
-  const baseline = useRef<string | null>(null);
-  const submitted = useRef<{ draft: string; previous: FormState } | null>(null);
+  const baseline = useRef<Draft | null>(null);
+  const submitted = useRef<{ draft: Draft; previous: FormState } | null>(null);
   const restoring = useRef(false);
+
+  useLayoutEffect(() => {
+    const currentForm = form.current;
+    if (!currentForm || !baseline.current || baseline.current.updates === savedUpdates) return;
+    // The persisted preference can change in Cuenta while the profile form still holds a draft.
+    baseline.current = { ...baseline.current, updates: savedUpdates };
+    setDirty(hasChanges(readDraft(new FormData(currentForm)), baseline.current));
+  }, [savedUpdates]);
 
   useEffect(() => {
     const currentForm = form.current;
@@ -52,7 +71,7 @@ export function ProfileEditForm({
     if (!currentForm || !currentFields) return;
 
     if (baseline.current === null || restoring.current) {
-      baseline.current = draftSignature(new FormData(currentForm));
+      baseline.current = readDraft(new FormData(currentForm));
     }
     if (restoring.current) {
       restoring.current = false;
@@ -69,7 +88,7 @@ export function ProfileEditForm({
       queueMicrotask(() => {
         queued = false;
         if (!active) return;
-        const changed = draftSignature(new FormData(currentForm)) !== baseline.current;
+        const changed = hasChanges(readDraft(new FormData(currentForm)), baseline.current);
         setDirty(changed);
         if (changed) setAnnouncement('');
       });
@@ -105,7 +124,7 @@ export function ProfileEditForm({
     }
 
     baseline.current = sent.draft;
-    const hasNewEdits = draftSignature(new FormData(currentForm)) !== sent.draft;
+    const hasNewEdits = hasChanges(readDraft(new FormData(currentForm)), sent.draft);
     if (!hasNewEdits && bar.current?.contains(document.activeElement)) {
       lastFocused.current?.focus();
     }
@@ -118,8 +137,8 @@ export function ProfileEditForm({
     if (pending || submitted.current !== null) return;
 
     const data = new FormData(event.currentTarget, event.nativeEvent.submitter);
-    const draft = draftSignature(data);
-    if (draft === baseline.current) return;
+    const draft = readDraft(data);
+    if (!hasChanges(draft, baseline.current)) return;
 
     submitted.current = { draft, previous: state };
     setError('');

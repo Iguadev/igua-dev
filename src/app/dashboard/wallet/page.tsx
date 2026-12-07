@@ -1,7 +1,7 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
-import styles from '../campus-learning.module.css';
+import styles from '../campus-account.module.css';
 import { CampusBanner } from '../campus-banner';
 import { CampusWalletBalances } from '../campus-wallet-balances';
 
@@ -21,14 +21,14 @@ export default async function Wallet() {
   return (
     <>
       <CampusBanner section="wallet" title={t('Billetera')} />
-      <div className={styles.sections}>
-        <section className={styles.section} aria-labelledby="wallet-balances">
+      <div className={styles.walletSections}>
+        <section className={styles.walletSection} aria-labelledby="wallet-balances">
           <h2 id="wallet-balances">{t('Saldos')}</h2>
           <CampusWalletBalances />
         </section>
-        <section className={styles.section} aria-labelledby="wallet-exchange">
+        <section className={styles.walletSection} aria-labelledby="wallet-exchange">
           <h2 id="wallet-exchange">{t('Equivalencia para cursos pagos')}</h2>
-          <Card>
+          <Card className={styles.exchangeCard}>
             <CardContent className={styles.exchange}>
               <p className={styles.exchangeRate}>
                 <span>

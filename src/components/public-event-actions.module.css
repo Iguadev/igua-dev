@@ -1,0 +1,45 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+
+.actions :global(.button) {
+  min-block-size: 2.75rem;
+  white-space: normal;
+  text-align: center;
+}
+
+.actions :global(.button) svg {
+  flex: none;
+}
+
+.copyStatus {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.actions :global([data-slot='ui-field']) {
+  flex-basis: 100%;
+  min-inline-size: 0;
+}
+
+.copyStatus:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 30rem) {
+  .actions {
+    inline-size: 100%;
+  }
+
+  .actions :global(.button) {
+    flex: 1 1 min(100%, 11rem);
+  }
+}

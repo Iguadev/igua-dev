@@ -1,10 +1,10 @@
 import Link from '@/components/localized-link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays, GraduationCap, Route } from 'lucide-react';
+import { Suspense, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { FeedbackState } from '@/components/ui/feedback-state';
 import { externalCourses, learningPaths } from '@/features/resources/learning-paths';
-import { events, resourceCatalog } from '@/lib/data';
+import { events, resourceCatalog, type Event } from '@/lib/data';
 import { languagePath, languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { eventDate } from '@/lib/utils';
@@ -34,7 +34,7 @@ export default async function MyCourses({
   const current = tab === 'marketplace' ? 'marketplace' : 'mine';
   const items = [
     { id: 'mine', label: t('Mis cursos'), href: coursesHref },
-    { id: 'marketplace', label: t('Marketplace'), href: marketplaceHref },
+    { id: 'marketplace', label: t('Catálogo'), href: marketplaceHref },
   ];
 
   return (
@@ -75,7 +75,15 @@ async function EnrolledCourses() {
         <FeedbackState
           variant="empty"
           title={t('Todavía no estás haciendo ningún curso.')}
-          description={t('Cuando empieces un curso, lo vas a encontrar acá.')}
+          description={t('Encontrá cursos externos y rutas para aprender a tu ritmo.')}
+          action={
+            <Button asChild>
+              <Link href={marketplaceHref}>
+                {t('Explorar cursos')}
+                <ArrowRight data-icon="inline-end" aria-hidden="true" />
+              </Link>
+            </Button>
+          }
         />
       )}
     </section>
@@ -83,31 +91,23 @@ async function EnrolledCourses() {
 }
 
 async function Marketplace() {
-  const [{ t, language }, catalog, agenda] = await Promise.all([
-    getI18n(),
-    resourceCatalog(),
-    events(),
-  ]);
+  const agenda = events().catch(() => null);
+  const [{ t }, catalog] = await Promise.all([getI18n(), resourceCatalog()]);
   const courses = externalCourses(catalog);
   const paths = learningPaths(catalog);
-  const now = Date.now();
-  const workshops = agenda.filter(
-    (event) =>
-      event.status === 'published' &&
-      Date.parse(event.starts_at) > now &&
-      /^(?:taller(?:es)?|workshops?)\b/i.test(event.category.trim()),
-  );
 
   return (
     <>
-      <section className={styles.section} id="catalogo">
-        <h2>{t('Cursos externos recomendados')}</h2>
+      <section className={styles.section} id="catalogo" aria-labelledby="external-courses">
+        <h2 id="external-courses">{t('Cursos externos recomendados')}</h2>
         {courses.length ? (
-          <ul className={styles.learningGrid}>
+          <ul className={styles.learningGrid} role="list">
             {courses.map((course) => (
               <CatalogCard
                 key={course.id}
-                eyebrow={course.provider}
+                id={course.id}
+                kind="course"
+                metadata={`${course.provider} · ${t(course.language)}`}
                 title={t(course.title)}
                 description={t(course.description)}
                 href={`/dashboard/courses/${course.id}`}
@@ -130,12 +130,14 @@ async function Marketplace() {
       </section>
 
       {paths.length > 0 && (
-        <section className={styles.section}>
-          <h2>{t('Rutas de aprendizaje')}</h2>
-          <ul className={styles.learningGrid}>
+        <section className={styles.section} aria-labelledby="learning-paths">
+          <h2 id="learning-paths">{t('Rutas de aprendizaje')}</h2>
+          <ul className={styles.learningGrid} role="list">
             {paths.map((path) => (
               <CatalogCard
                 key={path.id}
+                id={path.id}
+                kind="path"
                 title={t(path.title)}
                 description={t(path.description)}
                 href={`/dashboard/courses/${path.id}`}
@@ -146,72 +148,121 @@ async function Marketplace() {
         </section>
       )}
 
-      <section className={styles.section}>
-        <h2>{t('Talleres de la comunidad')}</h2>
-        {workshops.length ? (
-          <ul className={styles.learningGrid}>
-            {workshops.map((workshop) => (
-              <CatalogCard
-                key={workshop.id}
-                eyebrow={
-                  <time dateTime={workshop.starts_at}>
-                    {eventDate(workshop.starts_at, workshop.time_zone, languageTags[language])}
-                  </time>
-                }
-                title={workshop.title}
-                description={workshop.venues?.name}
-                href={`/events/${workshop.slug}`}
-                action={t('Ver detalles del taller')}
-              />
-            ))}
-          </ul>
-        ) : (
-          <FeedbackState
-            variant="empty"
-            title={t('Todavía no hay talleres anunciados.')}
-            description={t('Cuando se publique un taller, vas a encontrar los detalles acá.')}
-            action={
-              <Button asChild variant="outline">
-                <Link href="/dashboard/events?tab=agenda">{t('Ver agenda')}</Link>
-              </Button>
-            }
-          />
-        )}
+      <section className={styles.section} aria-labelledby="community-workshops">
+        <h2 id="community-workshops">{t('Talleres de la comunidad')}</h2>
+        <Suspense
+          fallback={
+            <div className={styles.sectionPlaceholder} role="status">
+              <span className="sr-only">{t('Cargando…')}</span>
+            </div>
+          }
+        >
+          <WorkshopList agenda={agenda} />
+        </Suspense>
       </section>
     </>
   );
 }
 
+async function WorkshopList({ agenda }: { agenda: Promise<Event[] | null> }) {
+  const [{ t, language }, all] = await Promise.all([getI18n(), agenda]);
+  const now = Date.now();
+  const workshops = all?.filter(
+    (event) =>
+      event.status === 'published' &&
+      Date.parse(event.starts_at) > now &&
+      /^(?:taller(?:es)?|workshops?)\b/i.test(event.category.trim()),
+  );
+
+  if (!workshops?.length) {
+    return (
+      <FeedbackState
+        variant={workshops ? 'empty' : 'error'}
+        title={
+          workshops ? t('Todavía no hay talleres anunciados.') : t('No pudimos cargar la agenda.')
+        }
+        description={
+          workshops
+            ? t('Cuando se publique un taller, vas a encontrar los detalles acá.')
+            : t('Revisá tu conexión e intentá de nuevo en un momento.')
+        }
+        action={
+          <Button asChild variant="outline">
+            <Link href="/dashboard/events?tab=agenda">{t('Ver agenda')}</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <ul className={styles.learningGrid} role="list">
+      {workshops.map((workshop) => (
+        <CatalogCard
+          key={workshop.id}
+          id={workshop.id}
+          kind="workshop"
+          metadata={
+            <time dateTime={workshop.starts_at}>
+              {eventDate(workshop.starts_at, workshop.time_zone, languageTags[language])}
+            </time>
+          }
+          title={workshop.title}
+          description={
+            workshop.modality === 'online'
+              ? t('Online')
+              : workshop.modality === 'hybrid'
+                ? [workshop.venues?.name, t('Híbrido')].filter(Boolean).join(' · ')
+                : workshop.venues?.name
+          }
+          href={`/events/${workshop.slug}`}
+          action={t('Ver detalles del taller')}
+        />
+      ))}
+    </ul>
+  );
+}
+
+const catalogIcons = { course: GraduationCap, path: Route, workshop: CalendarDays } as const;
+
 function CatalogCard({
-  eyebrow,
+  id,
+  kind,
+  metadata,
   title,
   description,
   href,
   action,
 }: {
-  eyebrow?: React.ReactNode;
+  id: string;
+  kind: keyof typeof catalogIcons;
+  metadata?: ReactNode;
   title: string;
   description?: string;
   href: string;
   action: string;
 }) {
+  const Icon = catalogIcons[kind];
+  const titleId = `catalog-${id}`;
+
   return (
     <li>
-      <Card className="h-full">
-        <CardHeader>
-          {eyebrow && <p className="text-sm text-muted-foreground">{eyebrow}</p>}
-          <CardTitle>{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
-        </CardHeader>
-        <CardFooter className="mt-auto">
-          <Button asChild size="sm" variant="outline">
-            <Link href={href} aria-label={`${action} · ${title}`}>
-              {action}
-              <ArrowRight data-icon="inline-end" aria-hidden="true" />
-            </Link>
-          </Button>
-        </CardFooter>
-      </Card>
+      <Link href={href} className={styles.catalogLink} aria-labelledby={titleId}>
+        <article className={styles.catalogCard} data-kind={kind}>
+          <span className={styles.learningIcon} aria-hidden="true">
+            <Icon size={20} strokeWidth={1.75} />
+          </span>
+          <header className={styles.itemHeading}>
+            <h3 id={titleId}>{title}</h3>
+            {metadata && <p className={styles.itemMeta}>{metadata}</p>}
+          </header>
+          {description && <p className={styles.itemDescription}>{description}</p>}
+          <p className={styles.catalogAction}>
+            {action}
+            <ArrowRight size={16} aria-hidden="true" />
+          </p>
+        </article>
+      </Link>
     </li>
   );
 }
