@@ -55,7 +55,7 @@ export default async function About() {
       {
         question: 'A participação é gratuita?',
         answer:
-          'Sim. A participação é gratuita e aberta a pessoas de todos os níveis de experiência. As inscrições abrem quando os serviços da comunidade estiverem conectados.',
+          'Sim. A participação é gratuita e não exige experiência prévia. Para participar, acesse iguazu.dev, entre com a Pollar e complete seu perfil.',
       },
       {
         question: 'O que posso aprender aqui?',
@@ -77,7 +77,7 @@ export default async function About() {
       {
         question: 'Is membership free?',
         answer:
-          'Yes. Membership is free and open to people at every experience level. Registration opens once the community services are connected.',
+          'Yes. Membership is free and open to all experience levels. To join, sign in with Pollar at iguazu.dev and complete your profile.',
       },
       {
         question: 'What can I learn here?',
@@ -99,7 +99,7 @@ export default async function About() {
       {
         question: '¿La membresía es gratuita?',
         answer:
-          'Sí. La membresía es gratuita y está abierta a todos los niveles de experiencia. El registro se habilitará cuando se conecten los servicios de la comunidad.',
+          'Sí. Sumarte es gratis y no necesitás experiencia previa. Iniciá sesión con Pollar en iguazu.dev y completá tu perfil.',
       },
       {
         question: '¿Qué puedo aprender acá?',

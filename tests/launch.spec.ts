@@ -15,6 +15,22 @@ for (const [path, language] of [
       'Puerto Iguazú',
     ]);
   });
+
+  test(`explains how to join in the FAQ and structured data in ${language}`, async ({ page }) => {
+    await page.goto(path === '/' ? '/about' : `${path}/about`);
+    const membership = page.locator('#faq details').filter({ hasText: 'Pollar' });
+    await membership.locator('summary').press('Enter');
+    const answer = membership.locator('p');
+    await expect(answer).toBeVisible();
+    const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
+    const faq = schemas.map((text) => JSON.parse(text)).find((data) => data['@type'] === 'FAQPage');
+    expect(faq?.mainEntity).toContainEqual(
+      expect.objectContaining({
+        name: await membership.locator('summary').innerText(),
+        acceptedAnswer: { '@type': 'Answer', text: await answer.innerText() },
+      }),
+    );
+  });
 }
 
 test('localized home pages fit a 320-pixel viewport', async ({ page }) => {
@@ -48,9 +64,12 @@ test('launch journey is honest and public routes are accessible', async ({ page 
     'El futuro también se construye desde acá.',
   );
   await page.getByRole('link', { name: 'Explorar eventos', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Encuentros y eventos' })).toBeVisible();
+  await page.goBack();
   await expect(
     page.getByRole('heading', { name: 'El próximo encuentro empieza con vos.' }),
   ).toBeVisible();
+  await expect(page.getByRole('strong').filter({ hasText: 'Fecha a confirmar' })).toBeVisible();
   await page.getByRole('link', { name: 'Quiero ser parte', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Sumate a IGUA.DEV' })).toBeVisible();
   const authPanel = page.locator('[data-slot="auth-panel"]');

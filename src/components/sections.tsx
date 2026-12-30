@@ -53,11 +53,11 @@ export async function EmptyState({
       icon: CalendarDays,
       title: t('El próximo encuentro empieza con vos.'),
       body: t(
-        'Estamos preparando los primeros encuentros de IGUA.DEV. Sumate a la comunidad y elegí recibir las novedades cuando abramos inscripciones.',
+        'Acá vamos a anunciar la próxima fecha. Sumate a la comunidad y activá los avisos de encuentros en Mi espacio.',
       ),
       cta: t('Quiero ser parte'),
       href: '/join',
-      label: t('Próximamente, en Iguazú'),
+      label: t('Fecha a confirmar'),
     },
     projects: {
       icon: GitBranch,
