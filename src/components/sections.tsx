@@ -1,16 +1,13 @@
+import { ProgramIcon } from './program-icon';
 import { getI18n } from '@/lib/i18n/server';
 import Link from '@/components/localized-link';
 import {
   ArrowUpRight,
-  BookOpen,
   CalendarDays,
-  Code2,
-  Cpu,
   GitBranch,
   Lightbulb,
   MapPin,
   MoveUpRight,
-  type LucideIcon,
 } from 'lucide-react';
 import { Button } from './ui/button';
 import type { Program } from '@/lib/data';
@@ -104,13 +101,6 @@ export async function EmptyState({
     </div>
   );
 }
-const programIcons: Partial<Record<string, LucideIcon>> = {
-  software: Code2,
-  ai: Cpu,
-  blockchain: GitBranch,
-  builders: Lightbulb,
-};
-
 const previewProgramStyles = {
   grid: 'program-grid preview',
   card: 'program-card',
@@ -133,7 +123,6 @@ export async function ProgramCards({
   return (
     <div className={styles.grid}>
       {programs.map((program) => {
-        const Icon = programIcons[program.slug] ?? BookOpen;
         const title = t(program.title);
         const titleId = `program-${program.id}-title`;
         const status = t(
@@ -155,7 +144,7 @@ export async function ProgramCards({
           >
             <div className={styles.top}>
               <div className={styles.mark}>
-                <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
+                <ProgramIcon slug={program.slug} />
               </div>
               <span className={styles.status}>{status}</span>
             </div>

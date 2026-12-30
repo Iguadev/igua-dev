@@ -22,14 +22,19 @@ export async function AdminTableToolbar({
   query: string;
   maxLength: number;
   countLabel: string;
-  exportHref: string;
+  exportHref?: string;
   resetHref?: string;
   children?: ReactNode;
 }) {
   const { t } = await getI18n();
   return (
     <search className={styles.tableToolbar} aria-label={searchLabel}>
-      <form action={action} method="get" className={`form ${styles.tableFilters}`}>
+      <form
+        key={exportHref ?? query}
+        action={action}
+        method="get"
+        className={`form ${styles.tableFilters}`}
+      >
         <div className={styles.tableQuery}>
           <label htmlFor={searchId}>{searchLabel}</label>
           <input id={searchId} name="q" type="search" defaultValue={query} maxLength={maxLength} />
@@ -49,12 +54,14 @@ export async function AdminTableToolbar({
         <p className={styles.muted} aria-live="polite">
           {countLabel}
         </p>
-        <Button asChild variant="outline" size="sm">
-          <a href={exportHref}>
-            <Download size={16} aria-hidden="true" />
-            {t('Exportar CSV')}
-          </a>
-        </Button>
+        {exportHref && (
+          <Button asChild variant="outline" size="sm">
+            <a href={exportHref}>
+              <Download size={16} aria-hidden="true" />
+              {t('Exportar CSV')}
+            </a>
+          </Button>
+        )}
       </div>
     </search>
   );

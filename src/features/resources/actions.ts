@@ -27,8 +27,8 @@ export async function setResourceSaved(_previous: FormState, form: FormData): Pr
   const { client, user } = member;
   let result;
   if (intent === 'save') {
-    const resources = await resourceCatalog();
-    if (!resources.some(({ id }) => id === resourceId)) return errorState;
+    const resources = await resourceCatalog().catch(() => null);
+    if (!resources?.some(({ id }) => id === resourceId)) return errorState;
     result = await client
       .from('member_saved_resources')
       .upsert(
@@ -45,7 +45,9 @@ export async function setResourceSaved(_previous: FormState, form: FormData): Pr
   if (result.error) return errorState;
 
   revalidatePath('/recursos');
+  revalidatePath('/dashboard');
   revalidatePath('/dashboard/resources');
+  revalidatePath('/dashboard/courses');
   revalidatePath('/dashboard/courses/[id]', 'page');
   return {
     ok: true,

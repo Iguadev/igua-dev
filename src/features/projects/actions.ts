@@ -111,6 +111,7 @@ export async function saveProject(_state: FormState, form: FormData): Promise<Fo
     if (logoError) {
       updateTag('public-project');
       revalidatePath('/dashboard/projects');
+      revalidatePath('/dashboard');
       revalidatePath('/projects');
       return {
         message: 'Guardamos el proyecto, pero no pudimos guardar el logo.',
@@ -120,6 +121,7 @@ export async function saveProject(_state: FormState, form: FormData): Promise<Fo
 
   updateTag('public-project');
   revalidatePath('/dashboard/projects');
+  revalidatePath('/dashboard');
   revalidatePath('/projects');
   return {
     ok: true,

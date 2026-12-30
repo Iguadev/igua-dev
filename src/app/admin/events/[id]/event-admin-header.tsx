@@ -16,6 +16,7 @@ export async function EventAdminHeader({
     { page: 'edit', label: t('Detalles') },
     { page: 'attendees', label: t('Participantes') },
     ...(canManageTeam ? [{ page: 'organizers', label: t('Organizadores') }] : []),
+    { page: 'preview', label: t('Vista previa') },
   ];
   return (
     <header className="grid gap-4">

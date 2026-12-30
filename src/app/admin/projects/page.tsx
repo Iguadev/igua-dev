@@ -1,18 +1,24 @@
 import Image from 'next/image';
+import { ArrowUpRight, Boxes, Code2, Globe2, LockKeyhole, Users } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import Link from '@/components/localized-link';
 import { getI18n } from '@/lib/i18n/server';
-import { languagePath } from '@/lib/i18n/routing';
+import { languagePath, languageTags } from '@/lib/i18n/routing';
+import { eventTimeZone } from '@/lib/utils';
 import { requireStaff } from '@/features/auth/guards';
-import { PageIntro } from '@/components/sections';
-import { ActionForm } from '@/components/action-form';
-import { reviewProject } from '@/features/projects/actions';
 import {
-  missingProjectOptionalColumn,
-  projectReviewColumnSets,
-} from '@/features/projects/columns';
+  reviewHref,
+  reviewQuery,
+  reviewSearch,
+  type ReviewParams,
+} from '@/features/admin/review-list';
+import { missingProjectOptionalColumn, projectReviewColumnSets } from '@/features/projects/columns';
 import { projectStatusLabels, projectVisibilityLabels } from '@/features/projects/labels';
 import { ProjectTeam } from '@/features/projects/team';
+import { ReviewList } from '../review-list';
+import styles from '../review.module.css';
+import { ProjectDecision } from './project-decision';
 
-const pageSize = 25;
 type ProjectStatus = keyof typeof projectStatusLabels;
 type ReviewProject = {
   id: string;
@@ -32,11 +38,9 @@ type ReviewProject = {
   project_technologies: { name: string }[];
 };
 
-export default async function Projects({
-  searchParams,
-}: {
-  searchParams: Promise<{ estado?: string; pagina?: string; equipo?: string }>;
-}) {
+const path = '/admin/projects';
+
+export default async function Projects({ searchParams }: { searchParams: Promise<ReviewParams> }) {
   const [{ t, language }, member, query] = await Promise.all([
     getI18n(),
     requireStaff(true),
@@ -46,172 +50,203 @@ export default async function Projects({
     typeof query.estado === 'string' && Object.hasOwn(projectStatusLabels, query.estado)
       ? (query.estado as ProjectStatus)
       : 'pending';
-  const page =
-    typeof query.pagina === 'string' && /^\d{1,6}$/.test(query.pagina)
-      ? Math.max(1, Number(query.pagina))
-      : 1;
-  const start = (page - 1) * pageSize;
-  const read = (columns: string) =>
-    member.client
+  const { keyword, page, start, end, id } = reviewQuery(query);
+  const filter = { estado: status };
+  const listHref = reviewHref(path, filter, keyword, page);
+  const read = (columns: string) => {
+    let request = member.client
       .from('projects')
       .select(columns, { count: 'exact' })
-      .eq('status', status)
+      .eq('status', status);
+    if (keyword) request = request.ilike('title', reviewSearch(keyword));
+    return request
       .order('updated_at', { ascending: status === 'pending' })
       .order('id')
-      .range(start, start + pageSize - 1)
+      .range(start, end)
       .overrideTypes<ReviewProject[], { merge: false }>();
+  };
   let result = await read(projectReviewColumnSets[0]);
   for (const columns of projectReviewColumnSets.slice(1)) {
     if (!missingProjectOptionalColumn(result.error)) break;
     result = await read(columns);
   }
   const { data, count, error } = result;
-  if (error) throw new Error('Could not load submissions');
+  if (page > 1 && (result.status === 416 || data?.length === 0))
+    redirect(languagePath(language, reviewHref(path, filter, keyword)));
+  if (error || !data) throw new Error('Could not load submissions');
+  const selected = typeof query.equipo === 'string' ? query.equipo : id;
+  const project = data.find((item) => item.id === selected) ?? data[0];
   const logos = new Map<string, string>();
-  const logoPaths = [...new Set((data ?? []).flatMap(({ logo_path }) => (logo_path ? [logo_path] : [])))];
-  if (logoPaths.length) {
-    const signed = await member.client.storage.from('covers').createSignedUrls(logoPaths, 600);
-    for (const { path, signedUrl } of signed.data ?? []) {
+  const paths = [...new Set(data.flatMap((item) => (item.logo_path ? [item.logo_path] : [])))];
+  if (paths.length) {
+    const signed = await member.client.storage.from('covers').createSignedUrls(paths, 600);
+    for (const { path, signedUrl } of signed.data ?? [])
       if (path && signedUrl) logos.set(path, signedUrl);
-    }
   }
-
-  function queuePath(nextStatus = status, nextPage = page, team?: string) {
-    const params = new URLSearchParams({ estado: nextStatus });
-    if (nextPage > 1) params.set('pagina', String(nextPage));
-    if (team) params.set('equipo', team);
-    return languagePath(language, `/admin/projects?${params}${team ? `#proyecto-${team}` : ''}`);
+  function projectMark(item: ReviewProject) {
+    const url = item.logo_path && logos.get(item.logo_path);
+    return url ? (
+      <Image src={url} alt="" width={64} height={64} unoptimized />
+    ) : (
+      <Boxes size={21} aria-hidden />
+    );
   }
-
+  const date = new Intl.DateTimeFormat(languageTags[language], {
+    dateStyle: 'medium',
+    timeZone: eventTimeZone,
+  });
+  const labels = {
+    pending: t('Pendientes'),
+    published: t('Aprobados'),
+    rejected: t('Rechazados'),
+    draft: t('Borradores'),
+  };
+  const teamOpen = project && query.equipo === project.id;
+  const isPublic = project?.visibility === 'public';
   return (
-    <>
-      <PageIntro label={t('Moderación')} title={t('Proyectos de la comunidad.')} />
-      <nav className="tags" aria-label={t('Estado de revisión')}>
-        {Object.entries(projectStatusLabels).map(([key, label]) => (
-          <a
+    <div className={styles.screen}>
+      <header className={styles.header}>
+        <h1>{t('Proyectos')}</h1>
+        <Link href="/projects" className={styles.link}>
+          {t('Ver proyectos')}
+          <ArrowUpRight size={15} aria-hidden />
+        </Link>
+      </header>
+      <nav className="filter-bar" aria-label={t('Estado de revisión')}>
+        {Object.entries(labels).map(([key, label]) => (
+          <Link
             key={key}
-            className={key === status ? 'badge' : 'text-link'}
+            className={key === status ? 'filter active' : 'filter'}
             aria-current={key === status ? 'page' : undefined}
-            href={queuePath(key as typeof status, 1)}
+            href={reviewHref(path, { estado: key }, keyword)}
           >
-            {t(label)}
-          </a>
+            {label}
+          </Link>
         ))}
       </nav>
-      {!data.length && <div className="notice">{t('No hay proyectos en este estado.')}</div>}
-      <div className="stack">
-        {data.map((p) => (
-          <article key={p.id} id={`proyecto-${p.id}`} className="info-panel stack">
-            <div className="tags">
-              <span className="badge">{t(projectVisibilityLabels[p.visibility])}</span>
-              {p.profiles?.display_name && <span>{p.profiles.display_name}</span>}
+      <ReviewList
+        path={path}
+        filters={filter}
+        page={page}
+        keyword={keyword}
+        selected={selected}
+        total={count}
+        label={t('Proyectos')}
+        search={t('Buscar por título')}
+        sort={status === 'pending' ? t('Más antiguos primero') : t('Más recientes primero')}
+        empty={
+          status === 'pending'
+            ? t('No hay proyectos pendientes de revisión.')
+            : t('No hay proyectos en este estado.')
+        }
+        rows={data.map((item) => ({
+          id: item.id,
+          title: item.title,
+          subtitle: item.profiles?.display_name || t(projectVisibilityLabels[item.visibility]),
+          mark: projectMark(item),
+        }))}
+      >
+        {project && (
+          <>
+            <div className={styles.identity} data-paper={isPublic}>
+              <span className={styles.emblem} aria-hidden>
+                {projectMark(project)}
+              </span>
+              <div>
+                <h2>{project.title}</h2>
+                <div className={styles.byline}>
+                  {project.profiles?.display_name && <span>{project.profiles.display_name}</span>}
+                  <span>
+                    {isPublic ? (
+                      <Globe2 size={15} aria-hidden />
+                    ) : (
+                      <LockKeyhole size={15} aria-hidden />
+                    )}
+                    {t(projectVisibilityLabels[project.visibility])}
+                  </span>
+                </div>
+              </div>
             </div>
-            <h2>{p.title}</h2>
-            {p.logo_path && logos.get(p.logo_path) ? (
-              <Image
-                src={logos.get(p.logo_path) as string}
-                alt={`${t('Logo del proyecto')} ${p.title}`}
-                width={72}
-                height={72}
-                unoptimized
-              />
-            ) : null}
-            <p style={{ whiteSpace: 'pre-line' }}>{p.description}</p>
-            <div className="tags">
-              {p.project_technologies.map(({ name }) => (
-                <span key={name} className="badge">
-                  {name}
-                </span>
-              ))}
+            <div className={styles.body}>
+              <div className={styles.meta}>
+                <span>{t(projectStatusLabels[status])}</span>
+                <time dateTime={project.updated_at}>
+                  {t('Actualizado el {date}').replace(
+                    '{date}',
+                    date.format(new Date(project.updated_at)),
+                  )}
+                </time>
+              </div>
+              <p className={styles.message}>{project.description}</p>
+              {!!project.project_technologies.length && (
+                <ul className={styles.tags} aria-label={t('Tecnologías')}>
+                  {project.project_technologies.map(({ name }) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+              )}
+              <div className={styles.links}>
+                {project.github_url && (
+                  <a href={project.github_url} target="_blank" rel="noopener noreferrer">
+                    <Code2 size={16} aria-hidden />
+                    {t('Repositorio')}
+                    <ArrowUpRight size={15} aria-hidden />
+                  </a>
+                )}
+                {project.demo_url && (
+                  <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
+                    {t('Demo')}
+                    <ArrowUpRight size={15} aria-hidden />
+                  </a>
+                )}
+                {project.cta_url && project.cta_label && (
+                  <a href={project.cta_url} target="_blank" rel="noopener noreferrer">
+                    {project.cta_label}
+                    <ArrowUpRight size={15} aria-hidden />
+                  </a>
+                )}
+                {status === 'published' && isPublic && (
+                  <Link href={`/projects/${project.slug}`}>{t('Ver proyecto')}</Link>
+                )}
+                <Link
+                  href={reviewHref(
+                    path,
+                    filter,
+                    keyword,
+                    page,
+                    teamOpen ? { id: project.id } : { equipo: project.id },
+                  )}
+                  aria-expanded={!!teamOpen}
+                  scroll={false}
+                >
+                  <Users size={16} aria-hidden />
+                  {teamOpen ? t('Ocultar equipo') : t('Gestionar equipo')}
+                </Link>
+              </div>
+              {teamOpen && (
+                <div className={styles.team}>
+                  <ProjectTeam project={project.id} owner={project.owner_id} />
+                </div>
+              )}
+              {project.rejection_reason && (
+                <div className={styles.reason}>
+                  <h3>{t('Motivo del rechazo')}</h3>
+                  <p className={styles.message}>{project.rejection_reason}</p>
+                </div>
+              )}
             </div>
-            <div className="tags">
-              {p.github_url && (
-                <a
-                  href={p.github_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-link"
-                >
-                  {t('Repositorio ↗')}
-                </a>
-              )}
-              {p.demo_url && (
-                <a
-                  href={p.demo_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-link"
-                >
-                  {t('Demo ↗')}
-                </a>
-              )}
-              {p.cta_url && p.cta_label && (
-                <a
-                  href={p.cta_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-link"
-                >
-                  {p.cta_label} ↗
-                </a>
-              )}
-              {status === 'published' && p.visibility === 'public' && (
-                <a href={languagePath(language, `/projects/${p.slug}`)} className="text-link">
-                  {t('Ver proyecto')}
-                </a>
-              )}
-              {query.equipo !== p.id && (
-                <a href={queuePath(status, page, p.id)} className="text-link">
-                  {t('Gestionar equipo')}
-                </a>
-              )}
-            </div>
-            {query.equipo === p.id && <ProjectTeam project={p.id} owner={p.owner_id} />}
-            {p.rejection_reason && (
-              <p className="notice">
-                <strong>{t('Motivo del rechazo')}</strong>
-                {' · '}
-                {p.rejection_reason}
-              </p>
-            )}
             {status === 'pending' && (
-              <ActionForm
-                action={reviewProject}
-                submit={t('Guardar moderación')}
-                key={p.updated_at}
-              >
-                <input type="hidden" name="id" value={p.id} />
-                <input type="hidden" name="revision" value={p.updated_at} />
-                <div>
-                  <label htmlFor={`status-${p.id}`}>{t('Decisión')}</label>
-                  <select id={`status-${p.id}`} name="status" defaultValue="" required>
-                    <option value="" disabled>
-                      {t('Elegí una decisión')}
-                    </option>
-                    <option value="published">{t('Aprobar')}</option>
-                    <option value="rejected">{t('Rechazar')}</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor={`reason-${p.id}`}>{t('Motivo del rechazo')}</label>
-                  <textarea id={`reason-${p.id}`} name="reason" maxLength={1000} />
-                  <small>
-                    {t('Si rechazás el proyecto, explicá qué debería revisar el equipo.')}
-                  </small>
-                </div>
-              </ActionForm>
+              <ProjectDecision
+                key={project.updated_at}
+                id={project.id}
+                revision={project.updated_at}
+                isPublic={isPublic}
+                returnTo={listHref}
+              />
             )}
-          </article>
-        ))}
-      </div>
-      {(page > 1 || (count ?? 0) > start + pageSize) && (
-        <nav className="tags" aria-label={t('Páginas de proyectos')}>
-          {page > 1 && <a href={queuePath(status, page - 1)}>{t('Anterior')}</a>}
-          {(count ?? 0) > start + pageSize && (
-            <a href={queuePath(status, page + 1)}>{t('Siguiente')}</a>
-          )}
-        </nav>
-      )}
-    </>
+          </>
+        )}
+      </ReviewList>
+    </div>
   );
 }

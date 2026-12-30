@@ -42,16 +42,11 @@ export default async function EditEvent({
   return (
     <div className="grid gap-6">
       <EventAdminHeader event={event} current="edit" canManageTeam={member.globalStaff} />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`/admin/events/${id}/preview`}>{t('Vista previa')}</Link>
+      {event.status !== 'draft' && (
+        <Button className="w-fit" variant="outline" size="sm" asChild>
+          <Link href={`/events/${event.slug}`}>{t('Ver página pública ↗')}</Link>
         </Button>
-        {event.status !== 'draft' && (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/events/${event.slug}`}>{t('Ver página pública ↗')}</Link>
-          </Button>
-        )}
-      </div>
+      )}
       {saved && (
         <div className="form-message" role="status">
           {t('Evento guardado.')}

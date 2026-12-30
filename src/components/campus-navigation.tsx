@@ -54,6 +54,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/overlays';
 import { Tooltip } from './ui/tooltip';
+import { useWalletVisibility } from './wallet-visibility';
 import styles from './campus.module.css';
 
 const sections = [
@@ -226,6 +227,7 @@ function CampusAccount({
   const formRef = useRef<HTMLFormElement>(null);
   const [, signOutAction, signingOut] = useActionState(signOut, {});
   const { usd, iguacoins } = formatInitialWalletBalances(language);
+  const { hidden: balancesHidden } = useWalletVisibility();
   const name = memberName?.trim();
   const accountLabel = t('Menú de la cuenta');
   const initials = name
@@ -280,15 +282,21 @@ function CampusAccount({
             <DropdownMenuItem
               render={<Link href="/dashboard/wallet" />}
               aria-current={segment === 'wallet' ? 'page' : undefined}
-              aria-label={`${t('Billetera')}. ${usd}. ${iguacoins} Iguacoins`}
+              aria-label={
+                balancesHidden
+                  ? t('Billetera')
+                  : `${t('Billetera')}. ${usd}. ${iguacoins} Iguacoins`
+              }
             >
               <Wallet aria-hidden="true" />
               {t('Billetera')}
-              <span className={styles.walletBalance} aria-hidden="true">
-                {usd}
-                <Coins size={13} />
-                {iguacoins}
-              </span>
+              {!balancesHidden && (
+                <span className={styles.walletBalance} aria-hidden="true">
+                  {usd}
+                  <Coins size={13} />
+                  {iguacoins}
+                </span>
+              )}
             </DropdownMenuItem>
             {administration}
           </DropdownMenuGroup>
@@ -338,7 +346,7 @@ export function CampusNavigation(props: NavigationProps) {
   const { t } = useI18n();
   const pathname = usePathname();
   const segment = useSelectedLayoutSegment();
-  const sectionLabel = segment ? sectionLabels.get(segment) : undefined;
+  const sectionLabel = segment ? sectionLabels.get(segment) : 'Inicio';
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const shellRef = useRef<HTMLElement | null>(null);

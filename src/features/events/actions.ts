@@ -23,6 +23,7 @@ export async function registrationAction(_state: FormState, form: FormData): Pro
     };
   revalidatePath('/events');
   revalidatePath('/events/[slug]', 'page');
+  revalidatePath('/dashboard');
   revalidatePath('/dashboard/events');
   return {
     ok: true,

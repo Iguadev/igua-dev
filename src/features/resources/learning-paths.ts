@@ -37,3 +37,8 @@ export function learningPaths(resources: readonly Resource[]) {
 export function externalCourses(resources: readonly Resource[]) {
   return resources.filter(({ id }) => id === 'ai-engineering-from-scratch');
 }
+
+export function inBookmarkOrder(resources: readonly Resource[], ids: ReadonlySet<string>) {
+  const byId = new Map(resources.map((resource) => [resource.id, resource]));
+  return Array.from(ids).flatMap((id) => byId.get(id) ?? []);
+}

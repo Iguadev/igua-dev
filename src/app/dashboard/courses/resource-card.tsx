@@ -1,57 +1,66 @@
-import { ArrowUpRight } from 'lucide-react';
-import { ResourceSaveButton } from '@/components/resource-save-button';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import {
+  ArrowUpRight,
+  Blocks,
+  CloudUpload,
+  GitBranch,
+  Orbit,
+  ShieldCheck,
+  Terminal,
+} from 'lucide-react';
 import type { Resource } from '@/features/resources/catalog';
 import { getI18n } from '@/lib/i18n/server';
+import { LearningBookmark } from '../learning-bookmark';
 import styles from '../campus-learning.module.css';
+
+const topicIcons = {
+  git: GitBranch,
+  ai: Terminal,
+  agents: Blocks,
+  blockchain: Orbit,
+  deploy: CloudUpload,
+  security: ShieldCheck,
+};
 
 export async function LearningResourceCard({
   resource,
   saved,
-  externalCourse = false,
+  step,
 }: {
   resource: Resource;
   saved?: boolean;
-  externalCourse?: boolean;
+  step?: number;
 }) {
   const { t } = await getI18n();
   const title = t(resource.title);
+  const Icon = topicIcons[resource.category];
 
   return (
-    <article className={styles.resourceCard}>
-      <header className={styles.itemHeading}>
-        <h3>{externalCourse ? resource.provider : title}</h3>
-        {!externalCourse && <p className={styles.itemMeta}>{resource.provider}</p>}
-      </header>
-      <p className={styles.itemDescription}>
-        {externalCourse
-          ? t('El contenido y el acceso se gestionan en el sitio del curso.')
-          : t(resource.description)}
-      </p>
-      <ul className={styles.itemTags} role="list">
-        <li>
-          <Badge variant="secondary">{t(resource.format)}</Badge>
-        </li>
-        <li>
-          <Badge variant="secondary">{t(resource.language)}</Badge>
-        </li>
-      </ul>
-      <footer className={styles.resourceActions}>
-        <Button asChild size="sm" variant={externalCourse ? 'default' : 'outline'}>
+    <article className={styles.resource} data-topic={resource.category}>
+      <span className={styles.resourceIcon} aria-hidden="true">
+        {step ?? <Icon size={20} strokeWidth={1.7} />}
+      </span>
+      <div className={styles.resourceContent}>
+        <h3>
           <a href={resource.url} target="_blank" rel="noopener noreferrer">
-            {t(externalCourse ? 'Abrir curso externo' : 'Abrir recurso')}
-            <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
-            <span className="sr-only">
-              {' '}
-              · {title}. {t('Abrir recurso en una pestaña nueva.')}
-            </span>
+            {step && (
+              <span className="sr-only">
+                {t('Paso')} {step}.{' '}
+              </span>
+            )}
+            {title}
+            {'\u00a0'}
+            <ArrowUpRight size={16} aria-hidden="true" />
+            <span className="sr-only"> {t('Abrir recurso en una pestaña nueva.')}</span>
           </a>
-        </Button>
-        {saved !== undefined && (
-          <ResourceSaveButton resourceId={resource.id} title={title} saved={saved} />
-        )}
-      </footer>
+        </h3>
+        <p>{t(resource.description)}</p>
+        <div className={styles.meta}>
+          <span>{resource.provider}</span>
+          <span>{t(resource.format)}</span>
+          <span>{t(resource.language)}</span>
+        </div>
+      </div>
+      {saved !== undefined && <LearningBookmark id={resource.id} title={title} saved={saved} />}
     </article>
   );
 }

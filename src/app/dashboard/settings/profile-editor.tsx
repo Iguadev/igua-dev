@@ -1,29 +1,20 @@
 import type { requireMember } from '@/features/auth/guards';
 import { getI18n } from '@/lib/i18n/server';
 import { LockKeyhole } from 'lucide-react';
-import { cache } from 'react';
+import { languagePath } from '@/lib/i18n/routing';
+import { getSettingsPreferences, profileInterests, experienceOptions } from '../profile-data';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SelectField } from '@/components/ui/choice-field';
-import { CheckboxField, InputField, TextareaField } from '@/components/ui/field';
+import { CheckboxField, InputField } from '@/components/ui/field';
 import { ProfileLocationFields } from '@/components/profile-location-fields';
 import { saveProfile } from '@/features/members/actions';
 import { decodeProfileActivities } from '@/features/members/activities';
 import { countryOptions, savedCountryCode } from '@/lib/countries';
 import { ProfileOnboardingForm } from '../profile/profile-onboarding-form';
 import { ProfileActivitiesField } from './profile-activities-field';
+import { BioField } from './bio-field';
 import { ProfileEditForm } from './profile-edit-form';
 import styles from './profile-editor.module.css';
-
-export const getSettingsPreferences = cache(
-  async (member: Awaited<ReturnType<typeof requireMember>>) => {
-    const { data } = await member.client
-      .from('member_preferences')
-      .select('*')
-      .eq('member_id', member.user.id)
-      .single();
-    return data;
-  },
-);
 
 export async function ProfileEditor({
   member,
@@ -34,21 +25,28 @@ export async function ProfileEditor({
 }) {
   const { t, language } = await getI18n();
   const p = member.profile;
-  const [interests, selected, preferences] = await Promise.all([
-    member.client.from('interests').select('id,name').order('name'),
-    member.client.from('member_interests').select('interest_id').eq('member_id', member.user.id),
+  const [interests, preferences] = await Promise.all([
+    profileInterests(member),
     getSettingsPreferences(member),
   ]);
-  if (interests.error || selected.error || !preferences) {
-    if (!p?.onboarded) throw new Error('Could not load profile');
+  if (!interests || !preferences) {
+    const href = p?.onboarded ? '/dashboard/settings' : '/dashboard/profile';
     return (
       <Alert tone="destructive">
-        <AlertDescription>{t('No pudimos cargar este espacio.')}</AlertDescription>
+        <AlertDescription>
+          {t('No pudimos cargar este espacio.')}{' '}
+          <a
+            href={languagePath(
+              language,
+              href + (!p?.onboarded && next ? '?' + new URLSearchParams({ next }) : ''),
+            )}
+          >
+            {t('Volver a intentar')}
+          </a>
+        </AlertDescription>
       </Alert>
     );
   }
-  const interestIds = new Set(selected.data.map(({ interest_id }) => interest_id));
-
   const basics = (
     <fieldset className={styles.group} aria-describedby="profile-required-help">
       <legend>{t('Datos básicos')}</legend>
@@ -70,13 +68,7 @@ export async function ProfileEditor({
           name="experience"
           label={t('Tu experiencia')}
           defaultValue={p?.experience || 'starting'}
-          options={[
-            { value: 'starting', label: t('Estoy empezando') },
-            { value: 'student', label: t('Estudiante') },
-            { value: 'junior', label: 'Junior' },
-            { value: 'mid', label: t('Intermedia') },
-            { value: 'senior', label: t('Avanzada') },
-          ]}
+          options={experienceOptions(t)}
         />
       </div>
       <ProfileLocationFields
@@ -95,15 +87,15 @@ export async function ProfileEditor({
       )}
     />
   );
-  const interestFields = interests.data.length > 0 && (
+  const interestFields = interests.length > 0 && (
     <fieldset className={styles.detailGroup}>
       <legend>{t('¿Qué te interesa?')}</legend>
       <div className={styles.checks}>
-        {interests.data.map(({ id, name }) => (
+        {interests.map(({ id, name, selected }) => (
           <CheckboxField
             name="interests"
             value={id}
-            defaultChecked={interestIds.has(id)}
+            defaultChecked={selected}
             label={t(name)}
             key={id}
           />
@@ -114,34 +106,27 @@ export async function ProfileEditor({
   const links = (
     <fieldset className={styles.detailGroup}>
       <legend>{t('Descripción y enlaces')}</legend>
-      <TextareaField
-        id="bio"
-        name="bio"
-        label={t('Algo sobre vos (hasta 500 caracteres)')}
-        defaultValue={p?.bio || ''}
-        maxLength={500}
+      <BioField initial={p?.bio || ''} />
+      <InputField
+        id="github_url"
+        name="github_url"
+        label={t('GitHub (opcional)')}
+        type="url"
+        defaultValue={p?.github_url || ''}
+        placeholder="https://github.com/…"
       />
-      <div className={styles.links}>
-        <InputField
-          id="github_url"
-          name="github_url"
-          label={t('GitHub (opcional)')}
-          type="url"
-          defaultValue={p?.github_url || ''}
-          placeholder="https://github.com/tu-usuario"
-        />
-        <InputField
-          id="linkedin_url"
-          name="linkedin_url"
-          label={t('LinkedIn (opcional)')}
-          type="url"
-          defaultValue={p?.linkedin_url || ''}
-          placeholder="https://www.linkedin.com/in/tu-usuario"
-        />
-      </div>
+      <InputField
+        id="linkedin_url"
+        name="linkedin_url"
+        label={t('LinkedIn (opcional)')}
+        type="url"
+        defaultValue={p?.linkedin_url || ''}
+        placeholder="https://www.linkedin.com/in/…"
+      />
       <InputField
         id="website"
         name="website"
+        placeholder="https://…"
         label={t('Tu web (opcional)')}
         type="url"
         defaultValue={p?.website || ''}
@@ -157,11 +142,14 @@ export async function ProfileEditor({
           <CheckboxField
             name="public_profile"
             defaultChecked={p?.public_profile || false}
-            label={t('Quiero mostrar mi nombre, ciudad, bio y GitHub en el directorio público.')}
+            label={t(
+              'Quiero mostrar mi nombre, ciudad, descripción, GitHub y proyectos publicados en el directorio público.',
+            )}
           />
         </>
       )}
       <CheckboxField
+        disabled={!!preferences.deletion_requested_at && !preferences.updates}
         key={String(preferences.updates)}
         name="updates"
         defaultChecked={preferences.updates}
@@ -231,11 +219,11 @@ export async function ProfileEditor({
           <div className={styles.editColumn}>
             {basics}
             {links}
+            {visibility}
           </div>
-          <div className={styles.editColumn}>
+          <div className={styles.editColumn} id="actividades">
             {activities}
             {interestFields}
-            {visibility}
           </div>
         </div>
       </ProfileEditForm>

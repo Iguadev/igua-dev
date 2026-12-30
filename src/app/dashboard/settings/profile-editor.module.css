@@ -1,57 +1,56 @@
 .editor {
-  container-type: inline-size;
+  container: editor / inline-size;
   min-width: 0;
 }
-
 .editor .form {
   min-width: 0;
   max-width: none;
-  gap: 1.25rem;
 }
-
-.form > input[type='hidden'] {
-  display: none;
-}
-
-.form .group {
+.editGrid,
+.editColumn {
   display: grid;
-  min-width: 0;
-  padding: 0.875rem clamp(0.875rem, 2vw, 1.25rem) 1.25rem;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: clamp(1.5rem, 3cqi, 2.25rem);
+}
+.editColumn {
+  scroll-margin-block-start: 1rem;
+}
+.editColumn + .editColumn {
+  gap: 1.5rem;
+  padding: clamp(1rem, 2.4cqi, 1.625rem);
   border: 1px solid var(--border);
   border-radius: var(--panel-radius);
   background: var(--card);
 }
-
-.editGrid,
-.editColumn {
+.form .group,
+.form .detailGroup {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
-  align-items: start;
-  align-content: start;
+  padding: 0;
+  border: 0;
   gap: 1rem;
 }
-
-@container (min-width: 52rem) {
-  .editGrid {
-    grid-template-columns: minmax(0, 1.43fr) minmax(0, 1fr);
-  }
+.editor .editColumn > fieldset + fieldset {
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--border);
+  border-radius: 0;
 }
-
-.form .group legend {
-  padding-inline: 0.25rem;
-}
-
-.form .group legend,
-.form .detailGroup legend {
+.form :is(.group, .detailGroup) legend {
+  padding: 0;
   max-width: 100%;
   color: var(--foreground);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 1.125rem;
+  font-weight: 610;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
-
+.editor .form legend {
+  float: left;
+}
 .hint,
 .privacy {
   color: var(--muted-foreground);
@@ -59,48 +58,78 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-
-.checks,
-.links,
+.editor .hint {
+  margin-block-start: -0.5rem;
+}
 .identityFields,
-.activityChoices,
 .form :global(.form-row) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 0.625rem 1rem;
+  gap: 1rem;
 }
-
-.checks {
-  gap: 0 1rem;
-}
-
 .form :global([data-slot='ui-field'] label) {
   overflow-wrap: anywhere;
 }
-
-.form .detailGroup {
-  display: grid;
-  min-width: 0;
-  gap: 0.875rem;
-  padding: 0.625rem 0 0;
-  border: 0;
+.form :is(input, textarea, button) {
+  scroll-margin-block: 5rem 8rem;
 }
-
-.form .detailGroup legend {
+.editor :global(.choice-field) :global(.field-label) {
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.bio {
+  position: relative;
+}
+.bio label {
+  padding-inline-end: 5.5rem;
+}
+.bio :global([data-slot='ui-field']) > div {
+  position: absolute;
+  inset: 0.125rem 0 auto auto;
   padding: 0;
+  font-variant-numeric: tabular-nums;
 }
-
-.editor .detailGroup {
-  padding: 0.875rem clamp(0.875rem, 2vw, 1.25rem) 1.25rem;
+.checks,
+.activityChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.form :is(.checks, .activityChoices) label {
+  height: 100%;
   border: 1px solid var(--border);
-  border-radius: var(--panel-radius);
-  background: var(--card);
+  background: var(--background);
+  color: var(--muted-foreground);
+  border-radius: var(--control-radius);
+  padding: 0.5rem 0.75rem;
+  min-height: 2.625rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  gap: 0.5rem;
 }
-
-.editor .detailGroup legend {
-  padding-inline: 0.25rem;
+.form :is(.checks, .activityChoices) input {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
 }
-
+.form :is(.checks, .activityChoices) label:has(input:checked) {
+  color: var(--accent-foreground);
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+}
+.form :is(.checks, .activityChoices) label:hover {
+  border-color: var(--input);
+}
+.form :is(.checks, .activityChoices) label:has(input:focus-visible) {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
+}
+.form :is(.checks, .activityChoices) label:has(input:disabled) {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
 .step {
   display: grid;
   min-width: 0;
@@ -153,29 +182,6 @@
   margin-block-start: calc(var(--text-control, 0.9375rem) * 1.4 + 0.5rem);
 }
 
-.activityChoices {
-  gap: 0.5rem;
-}
-
-.activityChoices label {
-  min-width: 0;
-  height: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-  background: var(--background);
-}
-
-.activityChoices label:has(input:checked) {
-  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
-  background: color-mix(in srgb, var(--primary) 7%, var(--background));
-}
-
-.activityChoices label:has(input:disabled) {
-  color: var(--muted-foreground);
-  cursor: not-allowed;
-}
-
 .activities {
   display: grid;
   padding: 0;
@@ -202,7 +208,7 @@
 }
 
 .activitySummary {
-  flex: 1 1 12rem;
+  flex: 1 1 8.5rem;
   flex-wrap: wrap;
   font-size: 0.875rem;
   font-weight: 550;
@@ -217,4 +223,33 @@
 
 .activityActions button {
   min-height: 2.25rem;
+}
+
+.editor .activity {
+  padding: 0.625rem 0;
+  border: 0;
+}
+.editor .activity + .activity {
+  border-block-start: 1px solid var(--border);
+  border-radius: 0;
+}
+.activityActions :global(.button-icon) {
+  padding: 0;
+}
+@container editor (min-width: 51rem) {
+  .editGrid {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  }
+}
+@container editor (max-width: 24rem) {
+  .activityComposer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .activityComposer > button {
+    margin-block-start: 0;
+  }
+  .activityActions {
+    margin-inline-start: 0;
+    justify-content: start;
+  }
 }

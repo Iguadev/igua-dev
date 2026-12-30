@@ -1,49 +1,60 @@
-import { Card, CardContent } from '@/components/ui/card';
+import { GraduationCap, ReceiptText } from 'lucide-react';
+import Link from '@/components/localized-link';
+import { Button } from '@/components/ui/button';
+import { iguacoinsPerDollar } from '@/lib/campus-wallet';
 import { languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
-import styles from '../campus-account.module.css';
-import { CampusBanner } from '../campus-banner';
+import ui from '../campus-sections.module.css';
 import { CampusWalletBalances } from '../campus-wallet-balances';
+import { CourseCalculator } from './course-calculator';
+import styles from './wallet.module.css';
 
-const iguacoinsPerDollar = 1000;
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: { absolute: `${t('Billetera')} | IGUA.DEV` } };
+}
 
 export default async function Wallet() {
   const { language, t } = await getI18n();
-  const locale = languageTags[language];
-  const points = new Intl.NumberFormat(locale).format(iguacoinsPerDollar);
-  const dollar = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'USD',
-    currencyDisplay: 'code',
-    maximumFractionDigits: 0,
-  }).format(1);
+  const points = new Intl.NumberFormat(languageTags[language]).format(iguacoinsPerDollar);
 
   return (
-    <>
-      <CampusBanner section="wallet" title={t('Billetera')} />
-      <div className={styles.walletSections}>
-        <section className={styles.walletSection} aria-labelledby="wallet-balances">
-          <h2 id="wallet-balances">{t('Saldos')}</h2>
+    <div className={ui.page}>
+      <header className={ui.heading}>
+        <h1>{t('Billetera')}</h1>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboard/courses?tab=marketplace">
+            <GraduationCap size={17} aria-hidden="true" />
+            {t('Explorar catálogo')}
+          </Link>
+        </Button>
+      </header>
+      <div className={ui.sections}>
+        <div className={styles.overview}>
           <CampusWalletBalances />
-        </section>
-        <section className={styles.walletSection} aria-labelledby="wallet-exchange">
-          <h2 id="wallet-exchange">{t('Equivalencia para cursos pagos')}</h2>
-          <Card className={styles.exchangeCard}>
-            <CardContent className={styles.exchange}>
-              <p className={styles.exchangeRate}>
-                <span>
-                  <strong>{points}</strong> Iguacoins
-                </span>
-                {' = '}
-                <strong>{dollar}</strong>
-              </p>
-              <p className="text-sm">
-                {t('Vas a poder usar Iguacoins para cubrir el precio de los cursos pagos.')}
-              </p>
-            </CardContent>
-          </Card>
+          <section className={styles.calculator} aria-labelledby="wallet-exchange">
+            <div>
+              <h2 id="wallet-exchange" className={ui.title}>
+                {t('Calculadora de Iguacoins')}
+              </h2>
+              <p>{t('Un dólar equivale a {cantidad} Iguacoins.').replace('{cantidad}', points)}</p>
+            </div>
+            <CourseCalculator />
+          </section>
+        </div>
+        <section className={ui.group} aria-labelledby="wallet-activity">
+          <h2 id="wallet-activity" className={ui.title}>
+            {t('Movimientos')}
+          </h2>
+          <div className={styles.empty}>
+            <ReceiptText size={25} strokeWidth={1.6} aria-hidden="true" />
+            <div>
+              <p>{t('No hay movimientos.')}</p>
+              <p>{t('Los pagos de cursos con Iguacoins todavía no están habilitados.')}</p>
+            </div>
+          </div>
         </section>
       </div>
-    </>
+    </div>
   );
 }

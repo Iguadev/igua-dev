@@ -160,11 +160,28 @@ export const resources: readonly Resource[] = [
   },
 ];
 
-const normalize = (text: string) =>
+export const normalizeResourceText = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+
+export function resourceSearchText(resource: Resource, translate: (text: string) => string) {
+  return normalizeResourceText(
+    [
+      resource.title,
+      resource.provider,
+      translate(resourceCategories.find((item) => item.id === resource.category)?.label || ''),
+      resource.description,
+      translate(resource.title),
+      translate(resource.description),
+      translate(resource.format),
+      translate(resource.language),
+      resource.language,
+      ...resource.tags,
+    ].join(' '),
+  );
+}
 
 export function findResources(
   query: string,
@@ -173,7 +190,7 @@ export function findResources(
   language: Language = 'es',
   entries: readonly Resource[] = resources,
 ) {
-  const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
+  const terms = normalizeResourceText(query.trim()).split(/\s+/).filter(Boolean);
   const localizedResources = entries.map((resource): Resource =>
     language === 'en' && resource.englishUrl
       ? { ...resource, url: resource.englishUrl, language: 'Inglés' }
@@ -181,19 +198,8 @@ export function findResources(
   );
   return localizedResources.filter((resource) => {
     if (category !== 'all' && resource.category !== category) return false;
-    const text = normalize(
-      [
-        resource.title,
-        resource.provider,
-        translate(resourceCategories.find((item) => item.id === resource.category)?.label || ''),
-        resource.description,
-        translate(resource.title),
-        translate(resource.description),
-        translate(resource.language),
-        resource.language,
-        ...resource.tags,
-      ].join(' '),
-    );
+    if (!terms.length) return true;
+    const text = resourceSearchText(resource, translate);
     return terms.every((term) => text.includes(term));
   });
 }

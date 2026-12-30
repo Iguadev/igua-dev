@@ -40,13 +40,12 @@ function directoryQuery(client: NonNullable<Awaited<ReturnType<typeof db>>>) {
     .limit(ticketProjects, { referencedTable: 'collaborations' });
 }
 
-function toTicket(row: MemberRow): MemberTicketData & { id: string } {
-  const { id, display_name, city, bio, github_url } = row;
+function toTicket(row: MemberRow): MemberTicketData {
+  const { display_name, city, bio, github_url } = row;
   const projects = [...row.owned, ...row.collaborations.map(({ project }) => project)];
   const unique = [...new Map(projects.map((project) => [project.slug, project])).values()];
   unique.sort((a, b) => b.created_at.localeCompare(a.created_at) || a.slug.localeCompare(b.slug));
   return {
-    id,
     display_name,
     city,
     bio,
@@ -67,7 +66,7 @@ export async function publicMembers(page: number) {
     .overrideTypes<MemberRow[], { merge: false }>();
   if (error) throw new Error('Could not load public members');
   return {
-    members: data.slice(0, membersPerPage).map(toTicket),
+    members: data.slice(0, membersPerPage).map((row) => ({ id: row.id, ...toTicket(row) })),
     hasNextPage: data.length > membersPerPage,
   };
 }

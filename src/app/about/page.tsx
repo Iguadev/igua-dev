@@ -15,6 +15,7 @@ import { PublicPageMotion } from '@/components/public-page-motion';
 import { CommunityChannelLinks } from '@/components/community-channel-links';
 import { JsonLd } from '@/components/json-ld';
 import { pick } from '@/lib/i18n/routing';
+import { defaultPages } from '@/features/content/pages';
 import { getI18n } from '@/lib/i18n/server';
 import { faqEntities, localizeMetadata } from '@/lib/seo';
 import Link from '@/components/localized-link';
@@ -111,9 +112,7 @@ export default async function About() {
   return (
     <PublicPageMotion className={`container page-content ${styles.page}`}>
       <header className={styles.hero} data-public-enter>
-        <h1>
-          {page?.title || t('El talento está acá. Las oportunidades también pueden estarlo.')}
-        </h1>
+        <h1>{page?.title || t(defaultPages.about.title)}</h1>
         <div className={styles.heroAside}>
           <p>
             {t(
@@ -139,12 +138,7 @@ export default async function About() {
           />
           <h2 id="about-story">{t('Un punto de encuentro.')}</h2>
           <div className={styles.storyText}>
-            <p className={styles.storyBody}>
-              {page?.body ||
-                t(
-                  'Somos una comunidad independiente de developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología. Queremos que una idea encuentre a su equipo, que una pregunta abra una conversación y que aprender no sea una tarea solitaria.',
-                )}
-            </p>
+            <p className={styles.storyBody}>{page?.body || t(defaultPages.about.body)}</p>
             <p>
               {t(
                 'Nuestra ciudad es parte de una región que conecta Argentina, Brasil y Paraguay. Esa cercanía nos inspira a pensar sin fronteras, con los pies en Iguazú.',

@@ -14,6 +14,7 @@ import type { FormAction, FormState } from '@/components/action-form';
 import { useI18n } from '@/components/i18n/provider';
 import { Button } from '@/components/ui/button';
 import { notify } from '@/components/ui/toast';
+import { profileLinkIssue } from '@/features/members/profile-links';
 import { cn } from '@/lib/utils';
 import styles from './profile-edit-form.module.css';
 
@@ -140,6 +141,14 @@ export function ProfileEditForm({
     const draft = readDraft(data);
     if (!hasChanges(draft, baseline.current)) return;
 
+    const issue = profileLinkIssue(data);
+    if (issue) {
+      setError(t(issue.message));
+      const field = event.currentTarget.elements.namedItem(issue.field);
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
+
     submitted.current = { draft, previous: state };
     setError('');
     setAnnouncement('');
@@ -169,6 +178,7 @@ export function ProfileEditForm({
       ref={form}
       action={formAction}
       onSubmit={submitDraft}
+      onInput={() => setError('')}
       className={cn('form', styles.form, className)}
     >
       <div
