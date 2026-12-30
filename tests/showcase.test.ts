@@ -82,3 +82,27 @@ it('restricts cover upload and replacement to the project owner and republishes 
   await asUser(owner, 'delete from storage.objects where name = $1', [cover]);
   expect((await asUser(owner, read, [cover])).rows).toEqual([]);
 });
+
+it('restricts logo upload and replacement to the project owner and republishes only after review', async () => {
+  const logo = `projects/${project}/logo/55555555-5555-4555-8555-555555555555.webp`;
+  const upload = "insert into storage.objects(name,bucket_id) values ($1,'covers')";
+  await expect(asUser(other, upload, [logo])).rejects.toThrow('row-level security');
+  await asUser(owner, upload, [logo]);
+
+  const change = 'select public.set_project_logo($1,$2,$3)';
+  await expect(asUser(other, change, [project, logo, null])).rejects.toThrow('NOT_OWNER');
+  await asUser(owner, change, [project, logo, null]);
+  await expect(asUser(owner, change, [project, null, null])).rejects.toThrow('STALE_LOGO');
+
+  const read = 'select name from storage.objects where name = $1';
+  expect((await asUser(null, read, [logo])).rows).toEqual([]);
+  expect((await asUser(owner, read, [logo])).rows).toEqual([{ name: logo }]);
+  await asUser(owner, 'delete from storage.objects where name = $1', [logo]);
+  expect((await asUser(owner, read, [logo])).rows).toEqual([{ name: logo }]);
+
+  await sql.query("update public.projects set status = 'published' where id = $1", [project]);
+  expect((await asUser(null, read, [logo])).rows).toEqual([{ name: logo }]);
+  await asUser(owner, change, [project, null, logo]);
+  await asUser(owner, 'delete from storage.objects where name = $1', [logo]);
+  expect((await asUser(owner, read, [logo])).rows).toEqual([]);
+});

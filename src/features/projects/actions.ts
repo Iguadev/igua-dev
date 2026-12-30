@@ -5,14 +5,56 @@ import { requireMember, requireStaff } from '@/features/auth/guards';
 import { projectSchema } from '@/lib/validation';
 import { slugify } from '@/lib/utils';
 import { rateLimit } from '@/lib/rate-limit';
-import { isAvatarFile } from '@/features/members/avatar';
+import { readProjectImage } from '@/features/projects/image';
 import type { FormState } from '@/components/action-form';
+
+async function storeProjectLogo(
+  member: Awaited<ReturnType<typeof requireMember>>,
+  projectId: string,
+  previous: string | null,
+  file: unknown,
+  remove: boolean,
+): Promise<FormState | null> {
+  const storage = member.client.storage.from('covers');
+  let path: string | null = null;
+  if (!remove) {
+    const image = await readProjectImage(file);
+    if ('error' in image) return { message: image.error };
+    if (!(await rateLimit('project-logo', member.user.id))) {
+      return { message: 'Intentá de nuevo en unos minutos.' };
+    }
+
+    path = `projects/${projectId}/logo/${crypto.randomUUID()}.${image.extension}`;
+    const upload = await storage.upload(path, image.bytes, { contentType: image.file.type });
+    if (upload.error) return { message: 'No pudimos guardar la imagen.' };
+  }
+
+  const saved = await member.client.rpc('set_project_logo', {
+    p_project: projectId,
+    p_path: path,
+    p_previous: previous,
+  });
+  if (saved.error) {
+    if (path) await storage.remove([path]);
+    if (saved.error.message === 'STALE_LOGO') {
+      return { message: 'El proyecto cambió. Actualizá la página antes de decidir.' };
+    }
+    return { message: 'No pudimos guardar la imagen.' };
+  }
+
+  if (previous?.startsWith(`projects/${projectId}/logo/`)) {
+    await storage.remove([previous]);
+  }
+  return null;
+}
+
 export async function saveProject(_state: FormState, form: FormData): Promise<FormState> {
   const member = await requireMember();
   const parsed = projectSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success)
     return {
-      message: 'Revisá el título, una descripción de al menos 30 caracteres y los enlaces.',
+      message:
+        'Revisá el título, una descripción de al menos 30 caracteres, los enlaces y el llamado a la acción.',
     };
   if (!member.profile?.onboarded)
     return { message: 'Completá tu perfil antes de enviar un proyecto.' };
@@ -27,7 +69,15 @@ export async function saveProject(_state: FormState, form: FormData): Promise<Fo
     .filter(Boolean);
   if (tech.length > 15 || tech.some((t) => t.length > 40))
     return { message: 'Usá hasta 15 tecnologías, de hasta 40 caracteres cada una.' };
-  const { error } = await member.client.rpc('save_project', {
+
+  const logo = form.get('project-logo');
+  const wantsLogo = logo instanceof File && logo.size > 0;
+  if (wantsLogo) {
+    const image = await readProjectImage(logo);
+    if ('error' in image) return { message: image.error };
+  }
+
+  const { data: savedId, error } = await member.client.rpc('save_project', {
     p_id: id || null,
     p_data: {
       ...data,
@@ -35,10 +85,39 @@ export async function saveProject(_state: FormState, form: FormData): Promise<Fo
     },
     p_technologies: tech,
   });
-  if (error)
+  if (error?.message === 'INVALID_CTA')
+    return {
+      message: 'Completá el texto y el enlace del botón, o dejá ambos vacíos.',
+    };
+  if (error || typeof savedId !== 'string')
     return {
       message: 'No pudimos guardar el proyecto. Verificá que te pertenezca e intentá nuevamente.',
     };
+
+  if (wantsLogo) {
+    const { data: project } = await member.client
+      .from('projects')
+      .select('logo_path')
+      .eq('id', savedId)
+      .eq('owner_id', member.user.id)
+      .maybeSingle();
+    const logoError = await storeProjectLogo(
+      member,
+      savedId,
+      project?.logo_path ?? null,
+      logo,
+      false,
+    );
+    if (logoError) {
+      updateTag('public-project');
+      revalidatePath('/dashboard/projects');
+      revalidatePath('/projects');
+      return {
+        message: 'Guardamos el proyecto, pero no pudimos guardar el logo.',
+      };
+    }
+  }
+
   updateTag('public-project');
   revalidatePath('/dashboard/projects');
   revalidatePath('/projects');
@@ -61,7 +140,6 @@ export async function reviewProject(_state: FormState, form: FormData): Promise<
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { message: 'Datos inválidos.' };
   const { id, status, revision, reason } = parsed.data;
-  if (status === 'rejected' && !reason) return { message: 'Escribí el motivo del rechazo.' };
   const { error } = await admin.client.rpc('moderate_project', {
     p_id: id,
     p_status: status,
@@ -96,34 +174,14 @@ export async function saveProjectCover(_state: FormState, form: FormData): Promi
   const storage = member.client.storage.from('covers');
   let path: string | null = null;
   if (form.get('remove') !== 'true') {
-    const file = form.get('project-cover');
-    if (!isAvatarFile(file)) return { message: 'Elegí una imagen PNG, JPG o WebP de hasta 2 MB.' };
+    const image = await readProjectImage(form.get('project-cover'));
+    if ('error' in image) return { message: image.error };
     if (!(await rateLimit('project-cover', member.user.id))) {
       return { message: 'Intentá de nuevo en unos minutos.' };
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const signatures = {
-      'image/jpeg': {
-        extension: 'jpg',
-        valid: bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255,
-      },
-      'image/png': {
-        extension: 'png',
-        valid: bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71,
-      },
-      'image/webp': {
-        extension: 'webp',
-        valid:
-          String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
-          String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP',
-      },
-    };
-    const signature = signatures[file.type as keyof typeof signatures];
-    if (!signature?.valid) return { message: 'El archivo no coincide con el formato de imagen.' };
-
-    path = `projects/${id.data}/${crypto.randomUUID()}.${signature.extension}`;
-    const upload = await storage.upload(path, bytes, { contentType: file.type });
+    path = `projects/${id.data}/${crypto.randomUUID()}.${image.extension}`;
+    const upload = await storage.upload(path, image.bytes, { contentType: image.file.type });
     if (upload.error) return { message: 'No pudimos guardar la imagen.' };
   }
 
@@ -140,9 +198,41 @@ export async function saveProjectCover(_state: FormState, form: FormData): Promi
     return { message: 'No pudimos guardar la imagen.' };
   }
 
-  if (project.cover_path?.startsWith(`projects/${id.data}/`)) {
+  if (
+    project.cover_path?.startsWith(`projects/${id.data}/`) &&
+    !project.cover_path.includes('/logo/')
+  ) {
     await storage.remove([project.cover_path]);
   }
+  updateTag('public-project');
+  revalidatePath('/dashboard/projects');
+  revalidatePath('/projects');
+  return { ok: true, message: 'El cambio quedó pendiente de revisión.' };
+}
+
+export async function saveProjectLogo(_state: FormState, form: FormData): Promise<FormState> {
+  const member = await requireMember();
+  const id = z.uuid().safeParse(form.get('project'));
+  if (!id.success || !member.profile?.onboarded) return { message: 'Proyecto inválido.' };
+
+  const { data: project, error } = await member.client
+    .from('projects')
+    .select('logo_path')
+    .eq('id', id.data)
+    .eq('owner_id', member.user.id)
+    .maybeSingle();
+  if (error || !project)
+    return { message: 'No pudimos completar la acción. Revisá los datos y tus permisos.' };
+
+  const logoError = await storeProjectLogo(
+    member,
+    id.data,
+    project.logo_path,
+    form.get('project-logo'),
+    form.get('remove') === 'true',
+  );
+  if (logoError) return logoError;
+
   updateTag('public-project');
   revalidatePath('/dashboard/projects');
   revalidatePath('/projects');

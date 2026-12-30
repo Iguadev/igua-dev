@@ -50,6 +50,40 @@ describe('unsafe input boundaries', () => {
       }).success,
     ).toBe(false);
   });
+  it('requires a complete project call to action', () => {
+    const base = {
+      title: 'Project',
+      description: 'A sufficiently long description for a real project',
+      github_url: '',
+      demo_url: '',
+      technologies: 'React',
+      visibility: 'public' as const,
+    };
+    expect(projectSchema.safeParse({ ...base, cta_label: 'Probar ahora', cta_url: '' }).success).toBe(
+      false,
+    );
+    expect(
+      projectSchema.safeParse({
+        ...base,
+        cta_label: '',
+        cta_url: 'https://example.test/demo',
+      }).success,
+    ).toBe(false);
+    expect(
+      projectSchema.safeParse({
+        ...base,
+        cta_label: 'Probar ahora',
+        cta_url: 'javascript:alert(1)',
+      }).success,
+    ).toBe(false);
+    expect(
+      projectSchema.safeParse({
+        ...base,
+        cta_label: 'Probar ahora',
+        cta_url: 'https://example.test/demo',
+      }).success,
+    ).toBe(true);
+  });
   it('keeps public profile consent explicit', () => {
     expect(
       profileSchema.safeParse({

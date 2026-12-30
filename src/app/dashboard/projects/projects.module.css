@@ -151,6 +151,27 @@
   font-weight: 600;
 }
 
+.fieldHelp {
+  margin: 0 0 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.logoPreview {
+  position: relative;
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--card);
+}
+
+.logoPreview img {
+  object-fit: contain;
+}
+
 .formLinks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

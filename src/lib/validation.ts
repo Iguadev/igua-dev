@@ -28,14 +28,35 @@ export const profileSchema = z.object({
     .optional(),
   other_activity: z.string().trim().max(otherActivityMaxLength).optional(),
 });
-export const projectSchema = z.object({
-  title: z.string().trim().min(3).max(100),
-  description: z.string().trim().min(30).max(5000),
-  github_url: optionalUrl,
-  demo_url: optionalUrl,
-  technologies: z.string().max(300),
-  visibility: z.enum(['public', 'private']),
-});
+export const projectSchema = z
+  .object({
+    title: z.string().trim().min(3).max(100),
+    description: z.string().trim().min(30).max(5000),
+    github_url: optionalUrl,
+    demo_url: optionalUrl,
+    cta_label: z.string().trim().max(40).default(''),
+    cta_url: optionalUrl,
+    technologies: z.string().max(300),
+    visibility: z.enum(['public', 'private']),
+  })
+  .superRefine((value, ctx) => {
+    const hasLabel = value.cta_label.length > 0;
+    const hasUrl = value.cta_url.length > 0;
+    if (hasLabel !== hasUrl) {
+      ctx.addIssue({
+        code: 'custom',
+        path: hasLabel ? ['cta_url'] : ['cta_label'],
+        message: 'Completá el texto y el enlace del botón, o dejá ambos vacíos.',
+      });
+    }
+    if (hasLabel && value.cta_label.length < 2) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cta_label'],
+        message: 'Usá al menos 2 caracteres en el texto del botón.',
+      });
+    }
+  });
 export const inquirySchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.email().max(254),

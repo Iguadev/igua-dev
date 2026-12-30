@@ -69,7 +69,10 @@ export type Project = {
   description: string;
   github_url: string | null;
   demo_url: string | null;
+  cta_label?: string | null;
+  cta_url?: string | null;
   cover_path?: string | null;
+  logo_path?: string | null;
   owner_id: string;
   status: string;
   visibility: string;
@@ -171,9 +174,15 @@ export const publicProjectPage = cache(async function publicProjectPage(
   return { items: data ?? [], total: count ?? 0 };
 });
 
-export async function projectCoverUrls(projects: readonly Pick<Project, 'cover_path'>[]) {
+export async function projectCoverUrls(
+  projects: readonly Pick<Project, 'cover_path' | 'logo_path'>[],
+) {
   const paths = [
-    ...new Set(projects.flatMap(({ cover_path }) => (cover_path ? [cover_path] : []))),
+    ...new Set(
+      projects.flatMap(({ cover_path, logo_path }) =>
+        [logo_path, cover_path].filter((path): path is string => Boolean(path)),
+      ),
+    ),
   ];
   const client = paths.length ? publicDb('project') : null;
   const urls = new Map<string, string>();

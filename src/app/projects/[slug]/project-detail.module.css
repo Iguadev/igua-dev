@@ -36,6 +36,25 @@
   min-inline-size: 0;
 }
 
+.header {
+  display: grid;
+  gap: 1rem;
+}
+
+.logo {
+  position: relative;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--card);
+}
+
+.logo img {
+  object-fit: contain;
+}
+
 .header h1 {
   max-width: 17ch;
   font-size: clamp(2.25rem, 1.35rem + 3.6vw, 4.9rem);

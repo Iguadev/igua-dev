@@ -280,6 +280,8 @@
   "Recibimos tu propuesta. La organización podrá responderte al email que compartiste.": "We received your proposal. The organizers can reply to the email address you shared.",
   "El formulario todavía no está habilitado. Volvé pronto.": "This form is not open yet. Come back soon.",
   "Revisá el título, una descripción de al menos 30 caracteres y los enlaces.": "Check the title, description of at least 30 characters, and links.",
+  "Revisá el título, una descripción de al menos 30 caracteres, los enlaces y el llamado a la acción.": "Check the title, description of at least 30 characters, links, and call to action.",
+  "Completá el texto y el enlace del botón, o dejá ambos vacíos.": "Fill in both the button text and link, or leave both empty.",
   "Completá tu perfil antes de enviar un proyecto.": "Complete your profile before submitting a project.",
   "Proyecto inválido.": "Invalid project.",
   "Intentá de nuevo en unos minutos.": "Please try again in a few minutes.",
@@ -355,5 +357,7 @@
   "No pudimos subir la foto.": "We couldn’t upload the photo.",
   "Revisá el título y los horarios de la actividad.": "Check the activity title and times.",
   "Aprendizaje": "Learning",
-  "Cursos": "Courses"
+  "Cursos": "Courses",
+  "Quitar logo": "Remove logo",
+  "Guardamos el proyecto, pero no pudimos guardar el logo.": "We saved the project, but we could not save the logo."
 }

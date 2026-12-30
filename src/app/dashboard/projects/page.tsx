@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -18,7 +19,11 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { FeedbackState } from '@/components/ui/feedback-state';
 import type { FeedbackTone } from '@/components/ui/feedback-tone';
 import { InputField, TextareaField } from '@/components/ui/field';
-import { saveProject, saveProjectCover } from '@/features/projects/actions';
+import { saveProject, saveProjectCover, saveProjectLogo } from '@/features/projects/actions';
+import {
+  missingProjectOptionalColumn,
+  projectDetailColumnSets,
+} from '@/features/projects/columns';
 import { projectStatusLabels, projectVisibilityLabels } from '@/features/projects/labels';
 import { ProjectTeam, TeamAction } from '@/features/projects/team';
 import { CampusBanner } from '../campus-banner';
@@ -35,18 +40,26 @@ export async function generateMetadata() {
   };
 }
 
+type ProjectDetails = {
+  id: string;
+  title: string;
+  description: string;
+  github_url: string | null;
+  demo_url: string | null;
+  cta_label?: string | null;
+  cta_url?: string | null;
+  cover_path: string | null;
+  logo_path?: string | null;
+  visibility: string;
+  project_technologies: { name: string }[];
+};
+
 async function ProjectForm({
   project,
+  logoUrl,
 }: {
-  project?: {
-    id: string;
-    title: string;
-    description: string;
-    github_url: string | null;
-    demo_url: string | null;
-    visibility: string;
-    project_technologies: { name: string }[];
-  };
+  project?: ProjectDetails;
+  logoUrl?: string | null;
 }) {
   const { t } = await getI18n();
   return (
@@ -86,6 +99,23 @@ async function ProjectForm({
         />
       </fieldset>
       <fieldset className={styles.fieldGroup}>
+        <legend>{t('Logo del proyecto')}</legend>
+        <p className={styles.fieldHelp}>
+          {t('Subí el logo del proyecto. Se va a ver en la tarjeta cuando el proyecto se apruebe.')}
+        </p>
+        {logoUrl && (
+          <div className={styles.logoPreview}>
+            <Image src={logoUrl} alt="" fill unoptimized />
+          </div>
+        )}
+        <InputField
+          type="file"
+          name="project-logo"
+          label={t('Elegí una imagen PNG, JPG o WebP de hasta 2 MB.')}
+          accept="image/png,image/jpeg,image/webp"
+        />
+      </fieldset>
+      <fieldset className={styles.fieldGroup}>
         <legend>{t('Enlaces')}</legend>
         <div className={styles.formLinks}>
           <InputField
@@ -96,9 +126,33 @@ async function ProjectForm({
           />
           <InputField
             name="demo_url"
-            label={t('Demo (opcional)')}
+            label={t('Sitio o demo (opcional)')}
+            help={t('Este enlace se usa como segundo botón en la tarjeta pública.')}
             type="url"
             defaultValue={project?.demo_url || ''}
+          />
+        </div>
+      </fieldset>
+      <fieldset className={styles.fieldGroup}>
+        <legend>{t('Llamado a la acción')}</legend>
+        <p className={styles.fieldHelp}>
+          {t(
+            'Si querés, agregá un botón con un enlace. En Proyectos aparece al girar la tarjeta, junto con un resumen de la descripción. Si cargaste una demo, también vas a ver un botón para visitar el sitio.',
+          )}
+        </p>
+        <div className={styles.formLinks}>
+          <InputField
+            name="cta_label"
+            label={t('Texto del botón (opcional)')}
+            help={t('Usá entre 2 y 40 caracteres.')}
+            defaultValue={project?.cta_label || ''}
+            maxLength={40}
+          />
+          <InputField
+            name="cta_url"
+            label={t('Enlace del botón (opcional)')}
+            type="url"
+            defaultValue={project?.cta_url || ''}
           />
         </div>
       </fieldset>
@@ -350,16 +404,28 @@ export default async function MyProjects({
   const editing = team ? undefined : owned.find((project) => project.id === query.edit);
   const activeProject = editing ?? team;
   const details = activeProject
-    ? await member.client
-        .from('projects')
-        .select(
-          'id, title, description, github_url, demo_url, cover_path, visibility, project_technologies(name)',
-        )
-        .eq('id', activeProject.id)
-        .maybeSingle()
+    ? await (async () => {
+        const read = (columns: string) =>
+          member.client
+            .from('projects')
+            .select(columns)
+            .eq('id', activeProject.id)
+            .maybeSingle()
+            .overrideTypes<ProjectDetails, { merge: false }>();
+        let result = await read(projectDetailColumnSets[0]);
+        for (const columns of projectDetailColumnSets.slice(1)) {
+          if (!missingProjectOptionalColumn(result.error)) break;
+          result = await read(columns);
+        }
+        return result;
+      })()
     : null;
   if (details?.error) throw new Error('Could not load project');
   const project = details?.data ?? undefined;
+  const logoUrl = project?.logo_path
+    ? (await member.client.storage.from('covers').createSignedUrl(project.logo_path, 600)).data
+        ?.signedUrl
+    : null;
   const dashboard = '/dashboard/projects';
   const share = `${dashboard}?tab=compartir`;
   const sharing = Boolean(editing) || (query.equipo === undefined && query.tab === 'compartir');
@@ -429,9 +495,19 @@ export default async function MyProjects({
               </div>
               <Card>
                 <CardContent>
-                  <ProjectForm key={editing?.id || 'new'} project={editing ? project : undefined} />
+                  <ProjectForm
+                    key={editing?.id || 'new'}
+                    project={editing ? project : undefined}
+                    logoUrl={editing ? logoUrl : null}
+                  />
                 </CardContent>
               </Card>
+              {editing && project?.logo_path && (
+                <ActionForm action={saveProjectLogo} submit={t('Quitar logo')} danger>
+                  <input type="hidden" name="project" value={project.id} />
+                  <input type="hidden" name="remove" value="true" />
+                </ActionForm>
+              )}
               {editing && project && <ProjectCoverForm project={project} />}
             </section>
           )
@@ -454,7 +530,7 @@ export default async function MyProjects({
                   </Button>
                 </div>
                 <p className={styles.description}>{project.description}</p>
-                {(project.github_url || project.demo_url) && (
+                {(project.github_url || project.demo_url || project.cta_url) && (
                   <div className={styles.projectActions}>
                     {project.github_url && (
                       <Button variant="outline" size="sm" asChild>
@@ -469,6 +545,15 @@ export default async function MyProjects({
                       <Button variant="outline" size="sm" asChild>
                         <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
                           {t('Demo')}
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                          <span className="sr-only">{' ' + t('Abre en una pestaña nueva.')}</span>
+                        </a>
+                      </Button>
+                    )}
+                    {project.cta_url && project.cta_label && (
+                      <Button variant="outline" size="sm" asChild>
+                        <a href={project.cta_url} target="_blank" rel="noopener noreferrer">
+                          {project.cta_label}
                           <ArrowUpRight size={16} aria-hidden="true" />
                           <span className="sr-only">{' ' + t('Abre en una pestaña nueva.')}</span>
                         </a>

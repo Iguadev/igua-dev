@@ -202,6 +202,42 @@ describe.sequential('PostgreSQL permissions and transactional registration', () 
     const hidden = await asUser(B, 'select * from projects where id=$1', [id]);
     expect(hidden.rows).toHaveLength(0);
   });
+  it('stores an optional project call to action and rejects incomplete buttons', async () => {
+    const data = {
+      slug: 'cta-project',
+      title: 'TEST ONLY CTA project',
+      description: 'This fictional project exists only in automated integration tests.',
+      github_url: '',
+      demo_url: '',
+      visibility: 'private',
+      cta_label: 'Probar ahora',
+      cta_url: 'https://example.test/cta',
+    };
+    const saved = await asUser<{ save_project: string }>(
+      A,
+      'select save_project(null,$1::jsonb,$2::text[])',
+      [JSON.stringify(data), []],
+    );
+    const id = saved.rows[0].save_project;
+    expect(
+      (await asUser(A, 'select cta_label, cta_url from projects where id=$1', [id])).rows,
+    ).toEqual([{ cta_label: 'Probar ahora', cta_url: 'https://example.test/cta' }]);
+    await expect(
+      asUser(A, 'select save_project($1,$2::jsonb,$3::text[])', [
+        id,
+        JSON.stringify({ ...data, cta_url: '' }),
+        [],
+      ]),
+    ).rejects.toThrow('INVALID_CTA');
+    await asUser(A, 'select save_project($1,$2::jsonb,$3::text[])', [
+      id,
+      JSON.stringify({ ...data, cta_label: '', cta_url: '' }),
+      [],
+    ]);
+    expect(
+      (await asUser(A, 'select cta_label, cta_url from projects where id=$1', [id])).rows,
+    ).toEqual([{ cta_label: null, cta_url: null }]);
+  });
   it('publishes only after admin approval, and edits reset moderation', async () => {
     await sql.query("insert into member_roles(member_id,role) values($1,'admin')", [D]);
     const r = await sql.query<{ id: string; revision: string }>(

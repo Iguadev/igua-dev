@@ -41,14 +41,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const [{ t, language }, { slug }] = await Promise.all([getI18n(), params]);
   const project = await getProject(slug);
   if (!project) notFound();
-  const cover = project.cover_path
-    ? (await projectCoverUrls([project])).get(project.cover_path)
-    : null;
+  const images = await projectCoverUrls([project]);
+  const logo = project.logo_path ? images.get(project.logo_path) : null;
+  const cover = project.cover_path ? images.get(project.cover_path) : null;
   const technologies: { name: string }[] = project.project_technologies ?? [];
   const links = [
-    { href: project.demo_url, label: t('Probar el proyecto'), Icon: Globe },
+    { href: project.cta_url, label: project.cta_label || t('Abrir enlace'), Icon: Globe },
+    { href: project.demo_url, label: t('Visitar el sitio'), Icon: Globe },
     { href: project.github_url, label: t('Ver repositorio'), Icon: CodeXml },
-  ].filter(({ href }) => Boolean(href));
+  ].filter(({ href, label }) => Boolean(href) && Boolean(label));
   const showSidebar = links.length > 0 || technologies.length > 0;
   return (
     <PublicPageMotion
@@ -64,6 +65,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       <div className={`${styles.layout}${showSidebar ? ` ${styles.withSidebar}` : ''}`}>
         <div className={styles.main}>
           <header className={styles.header} data-public-enter>
+            {logo && (
+              <div className={styles.logo}>
+                <Image
+                  src={logo}
+                  alt={`${t('Logo del proyecto')} ${project.title}`}
+                  fill
+                  unoptimized
+                  loading="eager"
+                />
+              </div>
+            )}
             <h1 id="project-title">{project.title}</h1>
           </header>
           {cover && (

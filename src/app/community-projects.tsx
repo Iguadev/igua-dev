@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from '@/components/localized-link';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { projectArtworkPath } from '@/features/projects/image';
 import { projectCoverUrls, projects } from '@/lib/data';
 import { languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
@@ -43,15 +44,18 @@ export async function CommunityProjects() {
 
   return (
     <CommunityProjectDeck
-      projects={featured.map(({ id, slug, title, cover_path }, index) => ({
-        id,
-        slug,
-        title,
-        cover: cover_path ? covers.get(cover_path) : undefined,
-        position: t('{actual} de {total}')
-          .replace('{actual}', number.format(index + 1))
-          .replace('{total}', number.format(featured.length)),
-      }))}
+      projects={featured.map((project, index) => {
+        const artwork = projectArtworkPath(project);
+        return {
+          id: project.id,
+          slug: project.slug,
+          title: project.title,
+          cover: artwork ? covers.get(artwork) : undefined,
+          position: t('{actual} de {total}')
+            .replace('{actual}', number.format(index + 1))
+            .replace('{total}', number.format(featured.length)),
+        };
+      })}
       labels={{
         gallery: t('Hecho por la comunidad.'),
         carousel: t('Carrusel'),

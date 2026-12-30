@@ -300,6 +300,7 @@ export function projectEntities(
     description: string;
     github_url: string | null;
     demo_url: string | null;
+    cta_url?: string | null;
   },
 ) {
   const origin = new URL('/', publicOrigin).href;
@@ -313,9 +314,9 @@ export function projectEntities(
     url,
     inLanguage: languageTags[language],
     creator: { '@id': `${origin}#organization` },
-    ...(project.github_url || project.demo_url
+    ...(project.github_url || project.demo_url || project.cta_url
       ? {
-          sameAs: [project.github_url, project.demo_url].filter(
+          sameAs: [project.github_url, project.demo_url, project.cta_url].filter(
             (value): value is string => !!value,
           ),
         }

@@ -280,6 +280,8 @@
   "Recibimos tu propuesta. La organización podrá responderte al email que compartiste.": "Recebemos sua proposta. A organização poderá responder no e-mail que você informou.",
   "El formulario todavía no está habilitado. Volvé pronto.": "O formulário ainda não está liberado. Volte em breve.",
   "Revisá el título, una descripción de al menos 30 caracteres y los enlaces.": "Revise o título, uma descrição de pelo menos 30 caracteres e os links.",
+  "Revisá el título, una descripción de al menos 30 caracteres, los enlaces y el llamado a la acción.": "Revise o título, uma descrição de pelo menos 30 caracteres, os links e a chamada para ação.",
+  "Completá el texto y el enlace del botón, o dejá ambos vacíos.": "Preencha o texto e o link do botão, ou deixe os dois vazios.",
   "Completá tu perfil antes de enviar un proyecto.": "Complete seu perfil antes de enviar um projeto.",
   "Proyecto inválido.": "Projeto inválido.",
   "Intentá de nuevo en unos minutos.": "Tente de novo em alguns minutos.",
@@ -355,5 +357,7 @@
   "No pudimos subir la foto.": "Não conseguimos enviar a foto.",
   "Revisá el título y los horarios de la actividad.": "Revise o título e os horários da atividade.",
   "Aprendizaje": "Aprendizado",
-  "Cursos": "Cursos"
+  "Cursos": "Cursos",
+  "Quitar logo": "Remover logo",
+  "Guardamos el proyecto, pero no pudimos guardar el logo.": "Salvamos o projeto, mas não conseguimos salvar o logo."
 }

@@ -1,7 +1,6 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from '@/components/localized-link';
-import { ProjectArtwork } from '@/components/project-artwork';
 import { PublicPageMotion } from '@/components/public-page-motion';
 import { Button } from '@/components/ui/button';
 import { languageTags } from '@/lib/i18n/routing';
@@ -9,6 +8,9 @@ import { getI18n } from '@/lib/i18n/server';
 import { localizeMetadata } from '@/lib/seo';
 import { PageIntro, EmptyState } from '@/components/sections';
 import { projectCoverUrls, projectsPerPage, publicProjectPage } from '@/lib/data';
+import { projectBrief } from '@/features/projects/brief';
+import { projectArtworkPath } from '@/features/projects/image';
+import { ProjectIndexCard } from './project-index-card';
 import styles from './projects-index.module.css';
 
 const pageMetadata = {
@@ -43,6 +45,12 @@ export default async function Projects({ searchParams }: ProjectsPageProps) {
   const covers = await projectCoverUrls(items);
   const totalPages = Math.ceil(total / projectsPerPage);
   const number = new Intl.NumberFormat(languageTags[language]);
+  const labels = {
+    artwork: t('Proyectos'),
+    website: t('Visitar el sitio'),
+    view: t('Ver proyecto'),
+    newTab: t('Abre en una pestaña nueva.'),
+  };
 
   return (
     <PublicPageMotion className={`container page-content ${styles.page}`}>
@@ -55,31 +63,24 @@ export default async function Projects({ searchParams }: ProjectsPageProps) {
       </PageIntro>
       {items.length ? (
         <div className={styles.grid}>
-          {items.map(({ id, slug, title, cover_path }, index) => (
-            <article
-              key={id}
-              className={styles.card}
-              data-tone={(index + (page - 1) * projectsPerPage) % 3}
-              data-scroll-motion="card"
-            >
-              <Link
-                className={styles.tile}
-                href={`/projects/${slug}`}
-                aria-labelledby={`project-${id}-title`}
-              >
-                <ProjectArtwork
-                  cover={cover_path ? covers.get(cover_path) : null}
-                  label={t('Proyectos')}
-                />
-                <div className={styles.caption}>
-                  <h2 id={`project-${id}-title`} title={title}>
-                    {title}
-                  </h2>
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </div>
-              </Link>
-            </article>
-          ))}
+          {items.map((project, index) => {
+            const artwork = projectArtworkPath(project);
+            return (
+              <ProjectIndexCard
+                key={project.id}
+                id={project.id}
+                slug={project.slug}
+                title={project.title}
+                brief={projectBrief(project.description)}
+                cover={artwork ? covers.get(artwork) : null}
+                ctaLabel={project.cta_label}
+                ctaUrl={project.cta_url}
+                websiteUrl={project.demo_url}
+                tone={(index + (page - 1) * projectsPerPage) % 3}
+                labels={labels}
+              />
+            );
+          })}
         </div>
       ) : (
         <EmptyState kind="projects" />

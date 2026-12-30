@@ -1,9 +1,14 @@
+import Image from 'next/image';
 import { getI18n } from '@/lib/i18n/server';
 import { languagePath } from '@/lib/i18n/routing';
 import { requireStaff } from '@/features/auth/guards';
 import { PageIntro } from '@/components/sections';
 import { ActionForm } from '@/components/action-form';
 import { reviewProject } from '@/features/projects/actions';
+import {
+  missingProjectOptionalColumn,
+  projectReviewColumnSets,
+} from '@/features/projects/columns';
 import { projectStatusLabels, projectVisibilityLabels } from '@/features/projects/labels';
 import { ProjectTeam } from '@/features/projects/team';
 
@@ -18,6 +23,9 @@ type ReviewProject = {
   visibility: keyof typeof projectVisibilityLabels;
   github_url: string | null;
   demo_url: string | null;
+  cta_label?: string | null;
+  cta_url?: string | null;
+  logo_path?: string | null;
   updated_at: string;
   rejection_reason: string | null;
   profiles: { display_name: string } | null;
@@ -43,18 +51,30 @@ export default async function Projects({
       ? Math.max(1, Number(query.pagina))
       : 1;
   const start = (page - 1) * pageSize;
-  const { data, count, error } = await member.client
-    .from('projects')
-    .select(
-      'id, owner_id, slug, visibility, title, description, github_url, demo_url, updated_at, rejection_reason, profiles(display_name), project_technologies(name)',
-      { count: 'exact' },
-    )
-    .eq('status', status)
-    .order('updated_at', { ascending: status === 'pending' })
-    .order('id')
-    .range(start, start + pageSize - 1)
-    .overrideTypes<ReviewProject[], { merge: false }>();
+  const read = (columns: string) =>
+    member.client
+      .from('projects')
+      .select(columns, { count: 'exact' })
+      .eq('status', status)
+      .order('updated_at', { ascending: status === 'pending' })
+      .order('id')
+      .range(start, start + pageSize - 1)
+      .overrideTypes<ReviewProject[], { merge: false }>();
+  let result = await read(projectReviewColumnSets[0]);
+  for (const columns of projectReviewColumnSets.slice(1)) {
+    if (!missingProjectOptionalColumn(result.error)) break;
+    result = await read(columns);
+  }
+  const { data, count, error } = result;
   if (error) throw new Error('Could not load submissions');
+  const logos = new Map<string, string>();
+  const logoPaths = [...new Set((data ?? []).flatMap(({ logo_path }) => (logo_path ? [logo_path] : [])))];
+  if (logoPaths.length) {
+    const signed = await member.client.storage.from('covers').createSignedUrls(logoPaths, 600);
+    for (const { path, signedUrl } of signed.data ?? []) {
+      if (path && signedUrl) logos.set(path, signedUrl);
+    }
+  }
 
   function queuePath(nextStatus = status, nextPage = page, team?: string) {
     const params = new URLSearchParams({ estado: nextStatus });
@@ -87,6 +107,15 @@ export default async function Projects({
               {p.profiles?.display_name && <span>{p.profiles.display_name}</span>}
             </div>
             <h2>{p.title}</h2>
+            {p.logo_path && logos.get(p.logo_path) ? (
+              <Image
+                src={logos.get(p.logo_path) as string}
+                alt={`${t('Logo del proyecto')} ${p.title}`}
+                width={72}
+                height={72}
+                unoptimized
+              />
+            ) : null}
             <p style={{ whiteSpace: 'pre-line' }}>{p.description}</p>
             <div className="tags">
               {p.project_technologies.map(({ name }) => (
@@ -114,6 +143,16 @@ export default async function Projects({
                   className="text-link"
                 >
                   {t('Demo ↗')}
+                </a>
+              )}
+              {p.cta_url && p.cta_label && (
+                <a
+                  href={p.cta_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-link"
+                >
+                  {p.cta_label} ↗
                 </a>
               )}
               {status === 'published' && p.visibility === 'public' && (
