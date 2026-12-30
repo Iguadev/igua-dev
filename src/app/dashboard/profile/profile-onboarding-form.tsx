@@ -8,6 +8,7 @@ import { useI18n } from '@/components/i18n/provider';
 import { Button } from '@/components/ui/button';
 import { signOut } from '@/features/auth/actions';
 import { saveProfile } from '@/features/members/actions';
+import { profileLinkIssue } from '@/features/members/profile-links';
 import styles from './profile-onboarding-form.module.css';
 
 type Step = { id: string; title: string; content: ReactNode };
@@ -41,20 +42,8 @@ function stepIssue(form: HTMLFormElement, step: Step, index: number, t: Translat
   if (invalid) return issue(invalid.name, invalid.validationMessage);
 
   if (step.id === 'intro') {
-    for (const field of ['github_url', 'linkedin_url', 'website']) {
-      const value = String(values.get(field) ?? '');
-      if (!value) continue;
-      if (!/^https?:\/\//.test(value)) {
-        return issue(field, t('Usá un enlace que empiece con https:// o http://.'));
-      }
-      try {
-        if (field === 'github_url' && new URL(value).hostname !== 'github.com') {
-          return issue(field, t('Usá tu URL de GitHub.'));
-        }
-      } catch {
-        return issue(field, t('Usá un enlace que empiece con https:// o http://.'));
-      }
-    }
+    const invalidLink = profileLinkIssue(values);
+    if (invalidLink) return issue(invalidLink.field, t(invalidLink.message));
   }
 
   return null;

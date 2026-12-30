@@ -165,9 +165,7 @@ export function ProfileActivitiesField({ initial }: { initial: ProfileActivity[]
               >
                 <div className={styles.activitySummary}>
                   <span>{label}</span>
-                  <StatusBadge tone={index === 0 ? 'success' : 'neutral'}>
-                    {t(index === 0 ? 'Principal' : 'Secundaria')}
-                  </StatusBadge>
+                  {index === 0 && <StatusBadge tone="success">{t('Principal')}</StatusBadge>}
                 </div>
                 <div className={styles.activityActions}>
                   {index > 0 && (

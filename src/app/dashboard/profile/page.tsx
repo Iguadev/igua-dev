@@ -3,19 +3,26 @@ import { Suspense } from 'react';
 import {
   ArrowUpRight,
   BriefcaseBusiness,
+  FolderGit2,
   GitBranch,
   Globe,
+  LockKeyhole,
   MapPin,
   Pencil,
+  Plus,
   UserRound,
 } from 'lucide-react';
 import Link from '@/components/localized-link';
+import { MemberTicket } from '@/components/member-ticket';
 import { ProfilePhoto } from '@/components/profile-photo';
 import { Button } from '@/components/ui/button';
 import { requireMember } from '@/features/auth/guards';
-import { ownMemberTicket } from '@/features/members/directory';
+import { decodeProfileActivities, memberActivities } from '@/features/members/activities';
+import { ownMemberTicket, type MemberTicketData } from '@/features/members/directory';
+import { languagePath } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
-import { CampusBanner } from '../campus-banner';
+import ui from '../campus-sections.module.css';
+import { experienceOptions, getSettingsPreferences, profileInterests } from '../profile-data';
 import { ProfileEditor } from '../settings/profile-editor';
 import { ProfileVisibility } from './profile-visibility';
 import styles from './profile.module.css';
@@ -58,20 +65,41 @@ export default async function Profile({
     typeof href === 'string' && /^https?:\/\//i.test(href) ? [{ ...link, href }] : [],
   );
 
+  const [ticket, preferences, interests] = await Promise.all([
+    ownMemberTicket(member.user.id).catch(() => null),
+    getSettingsPreferences(member),
+    profileInterests(member),
+  ]);
+  const pending = !!preferences?.deletion_requested_at;
+  const activities = preferences
+    ? decodeProfileActivities(
+        preferences.activities,
+        preferences.other_activity,
+        preferences.activity_order,
+      ).map((item) =>
+        item.kind === 'custom'
+          ? item.value
+          : t(memberActivities.find((option) => option.value === item.value)?.label ?? item.value),
+      )
+    : [];
+  const topics = interests?.filter((item) => item.selected).map((item) => t(item.name));
+  const experience = experienceOptions(t).find((item) => item.value === profile.experience)?.label;
+  const edit = '/dashboard/settings?tab=perfil';
+
   return (
-    <>
-      <CampusBanner section="profile" title={t('Mi perfil')}>
+    <div className={ui.page}>
+      <header className={ui.heading}>
+        <h1>{t('Mi perfil')}</h1>
         <Button variant="outline" size="sm" asChild>
-          <Link href="/dashboard/settings?tab=perfil">
-            <Pencil size={16} data-icon="inline-start" aria-hidden="true" />
+          <Link href={edit}>
+            <Pencil size={16} aria-hidden="true" />
             {t('Editar perfil')}
           </Link>
         </Button>
-      </CampusBanner>
-
+      </header>
       <div className={styles.layout}>
-        <section className={styles.panel} aria-labelledby="profile-name">
-          <div className={styles.identity}>
+        <section className={styles.identity} aria-labelledby="profile-name">
+          <div className={styles.person}>
             <Suspense
               fallback={
                 <span className={styles.avatar}>
@@ -85,7 +113,7 @@ export default async function Profile({
                 initials={initials}
               />
             </Suspense>
-            <div className={styles.identityText}>
+            <div>
               <h2 id="profile-name">{name || t('Datos del perfil')}</h2>
               {profile.city && (
                 <p className={styles.location}>
@@ -95,57 +123,132 @@ export default async function Profile({
               )}
             </div>
           </div>
-          <div className={styles.details}>
-            <div className={styles.detail}>
-              <h3>{t('Sobre mí')}</h3>
-              <p className={bio ? styles.bio : styles.muted}>
-                {bio || t('Todavía no agregaste una descripción.')}
-              </p>
-            </div>
-            <div className={styles.detail}>
-              <h3>{t('Enlaces')}</h3>
-              {links.length ? (
-                <ul className={styles.socialLinks} role="list">
-                  {links.map(({ label, href, Icon }) => (
-                    <li key={label}>
-                      <a href={href} target="_blank" rel="noreferrer">
-                        <Icon size={16} aria-hidden="true" />
-                        <span>
-                          {label}
-                          <span className="sr-only"> {t('Abre en una pestaña nueva.')}</span>
-                        </span>
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.muted}>{t('Todavía no agregaste enlaces.')}</p>
-              )}
-            </div>
-          </div>
+          {bio ? (
+            <p className={styles.bio}>{bio}</p>
+          ) : (
+            <Link className={ui.link} href={edit + '#bio'}>
+              <Plus size={16} aria-hidden="true" />
+              {t('Agregar una descripción')}
+            </Link>
+          )}
+          {links.length ? (
+            <ul className={styles.links} role="list" aria-label={t('Enlaces')}>
+              {links.map(({ label, href, Icon }) => (
+                <li key={label}>
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    <Icon size={16} aria-hidden="true" />
+                    {label}
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                    <span className="sr-only">{t('Abre en una pestaña nueva.')}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Link className={ui.link} href={edit + '#github_url'}>
+              <Plus size={16} aria-hidden="true" />
+              {t('Agregar enlaces')}
+            </Link>
+          )}
         </section>
-        <div className={styles.column}>
-          <section
-            className={`${styles.panel} ${styles.visibility}`}
-            aria-labelledby="profile-visibility-title"
-          >
-            <div className={styles.visibilityHeading}>
-              <h2 id="profile-visibility-title">{t('Visibilidad del perfil')}</h2>
-              <ProfileVisibility publicProfile={profile.public_profile} />
-            </div>
+
+        <aside id="directorio" className={styles.directory} aria-labelledby="preview-heading">
+          <div className={ui.bar}>
+            <h2 id="preview-heading" className={ui.title}>
+              {t('Vista previa del directorio')}
+            </h2>
+            {pending ? (
+              <LockKeyhole size={18} aria-label={t('Perfil privado')} />
+            ) : preferences ? (
+              <ProfileVisibility publicProfile={!!profile.public_profile} />
+            ) : null}
+          </div>
+          <p className={styles.muted}>
+            {pending
+              ? t('Tu perfil seguirá privado mientras se procesa la solicitud de eliminación.')
+              : profile.public_profile
+                ? t('Tu tarjeta es visible en el directorio.')
+                : t('Solo vos ves esta vista previa. Tu perfil sigue privado.')}
+          </p>
+          {ticket ? <MemberTicket member={ticket} /> : <ProfileError />}
+          <Link href="/members" className={ui.link}>
+            {t('Ver el directorio')}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </aside>
+
+        <div className={styles.details}>
+          <section className={ui.group} aria-labelledby="member-activities">
+            <h2 className={ui.title} id="member-activities">
+              {t('Actividades e intereses')}
+            </h2>
             <p className={styles.muted}>
-              {t(
-                'El directorio puede mostrar tu nombre, ciudad, descripción, GitHub y proyectos publicados si tu perfil es público.',
-              )}
+              <LockKeyhole size={15} aria-hidden="true" />
+              {t('Estos datos no se muestran en el directorio.')}
             </p>
+            <dl className={styles.facts}>
+              {experience && (
+                <div>
+                  <dt>{t('Tu experiencia')}</dt>
+                  <dd>{experience}</dd>
+                </div>
+              )}
+              {!!activities.length && (
+                <div>
+                  <dt>{t('Actividades')}</dt>
+                  <dd>
+                    <ul role="list" className={styles.tags}>
+                      {activities.map((label, index) => (
+                        <li key={index}>
+                          {label}
+                          {index === 0 && <span>{t('Principal')}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+              {!!topics?.length && (
+                <div>
+                  <dt>{t('Intereses')}</dt>
+                  <dd>
+                    <ul role="list" className={styles.tags}>
+                      {topics.map((topic) => (
+                        <li key={topic}>{topic}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {!preferences || !interests ? (
+              <ProfileError />
+            ) : (
+              !activities.length &&
+              !topics?.length && (
+                <Link className={ui.link} href={edit + '#actividades'}>
+                  <Plus size={16} aria-hidden="true" />
+                  {t('Agregar actividades e intereses')}
+                </Link>
+              )
+            )}
           </section>
-          <Suspense fallback={null}>
-            <PublishedProjects memberId={member.user.id} heading={t('Proyectos publicados')} />
-          </Suspense>
+          {ticket && <PublishedProjects projects={ticket.projects} />}
         </div>
       </div>
-    </>
+    </div>
+  );
+}
+
+async function ProfileError() {
+  const { t, language } = await getI18n();
+  return (
+    <p className={styles.muted} role="alert">
+      {t('No pudimos cargar este espacio.')}
+      <a className={ui.link} href={languagePath(language, '/dashboard/profile')}>
+        {t('Volver a intentar')}
+      </a>
+    </p>
   );
 }
 
@@ -181,26 +284,36 @@ function AvatarFace({ initials, photo }: { initials: string; photo?: string }) {
   );
 }
 
-async function PublishedProjects({ memberId, heading }: { memberId: string; heading: string }) {
-  const ticket = await ownMemberTicket(memberId).catch(() => null);
-  if (!ticket?.projects.length) return null;
-
+async function PublishedProjects({ projects }: { projects: MemberTicketData['projects'] }) {
+  const { t } = await getI18n();
   return (
-    <section
-      className={`${styles.panel} ${styles.projects}`}
-      aria-labelledby="profile-projects-title"
-    >
-      <h2 id="profile-projects-title">{heading}</h2>
-      <ul className={styles.projectLinks} role="list">
-        {ticket.projects.map(({ slug, title }) => (
-          <li key={slug}>
-            <Link href={'/projects/' + slug}>
-              <span>{title}</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <section className={ui.group} aria-labelledby="profile-projects-title">
+      <div className={ui.bar}>
+        <h2 className={ui.title} id="profile-projects-title">
+          {t('Proyectos publicados')}
+        </h2>
+        <Link className={ui.link} href="/dashboard/projects">
+          {t('Mis proyectos')}
+        </Link>
+      </div>
+      {projects.length ? (
+        <ul className={ui.list} role="list">
+          {projects.map(({ slug, title }) => (
+            <li key={slug}>
+              <Link className={styles.project} href={'/projects/' + slug}>
+                <FolderGit2 size={18} aria-hidden="true" />
+                <span>{title}</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Link className={styles.project} href="/dashboard/projects?tab=compartir">
+          <Plus size={18} aria-hidden="true" />
+          <span>{t('Compartir un proyecto')}</span>
+        </Link>
+      )}
     </section>
   );
 }

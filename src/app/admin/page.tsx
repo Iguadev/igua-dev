@@ -1,150 +1,311 @@
+import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import {
-  Activity,
-  CalendarDays,
-  ClipboardCheck,
-  Eye,
-  GraduationCap,
-  UserPlus,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
-import { z } from 'zod';
+import { Plus } from 'lucide-react';
 import Link from '@/components/localized-link';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { adminAccess } from '@/features/admin/event-access';
 import { requireMember } from '@/features/auth/guards';
 import { publicPageViewsConfigured } from '@/lib/env';
 import { getI18n } from '@/lib/i18n/server';
 import { languagePath, languageTags } from '@/lib/i18n/routing';
-import styles from './admin.module.css';
+import { eventTimeZone } from '@/lib/utils';
+import { Agenda } from './agenda';
+import { periods, readComparison, readDashboardMetrics } from './metrics';
+import styles from './overview.module.css';
 
-const rankedEvent = z.object({ id: z.uuid(), title: z.string(), count: z.number() });
-const dashboardMetrics = z.object({
-  accounts: z
-    .object({
-      total: z.number(),
-      current: z.number(),
-      previous: z.number(),
-      months: z.array(z.object({ month: z.iso.date(), count: z.number() })),
-    })
-    .nullable(),
-  pageViews: z.object({ current: z.number(), firstRecordedOn: z.iso.date().nullable() }).nullable(),
-  events: z.object({
-    upcoming: z.number(),
-    confirmed: z.number(),
-    attended: z.number(),
-    byConfirmed: z.array(rankedEvent),
-    byAttendance: z.array(rankedEvent),
-  }),
-});
+type Access = NonNullable<Awaited<ReturnType<typeof adminAccess>>>;
+type Metrics = Awaited<ReturnType<typeof readDashboardMetrics>>;
 
-const periods = ['7', '30', '90'] as const;
-const periodCount = z.number().int().nonnegative().nullable();
-const comparisonPair = z.tuple([periodCount, periodCount]);
-const periodComparison = z.object({
-  currentStart: z.iso.date(),
-  currentEnd: z.iso.date(),
-  previousStart: z.iso.date(),
-  previousEnd: z.iso.date(),
-  accounts: comparisonPair.nullable(),
-  pageViews: comparisonPair.nullable(),
-  registrations: comparisonPair,
-  attendance: comparisonPair,
-});
-
-async function readComparison(
-  access: NonNullable<Awaited<ReturnType<typeof adminAccess>>>,
-  days: number,
-) {
-  const result = await access.client.rpc('admin_period_comparison', { p_days: days });
-  if (result.error?.code === 'PGRST202') return null;
-  const parsed = periodComparison.safeParse(result.data);
-  if (result.error || !parsed.success) throw new Error('Could not load period comparison');
-  return parsed.data;
-}
-
-async function readDashboardMetrics(access: NonNullable<Awaited<ReturnType<typeof adminAccess>>>) {
-  const { client, fullAdmin } = access;
-  const result = await client.rpc('admin_dashboard_metrics');
-  if (result.error?.code !== 'PGRST202') {
-    const parsed = dashboardMetrics.safeParse(result.data);
-    if (result.error || !parsed.success) throw new Error('Could not load admin dashboard metrics');
-    return {
-      ...parsed.data,
-      accountTotal: parsed.data.accounts?.total ?? null,
-      legacySchema: false,
-    };
-  }
-
-  const [upcoming, confirmed, attended, accounts] = await Promise.all([
-    client
-      .from('events')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'published')
-      .gte('starts_at', new Date().toISOString()),
-    client
-      .from('event_registrations')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'confirmed'),
-    client
-      .from('event_registrations')
-      .select('id', { count: 'exact', head: true })
-      .not('attended_at', 'is', null),
-    fullAdmin ? client.from('profiles').select('id', { count: 'exact', head: true }) : null,
-  ]);
-  if (
-    upcoming.error ||
-    upcoming.count === null ||
-    confirmed.error ||
-    confirmed.count === null ||
-    attended.error ||
-    attended.count === null ||
-    (accounts && (accounts.error || accounts.count === null))
-  )
-    throw new Error('Could not load basic admin dashboard metrics');
-
-  return {
-    accounts: null,
-    pageViews: null,
-    events: {
-      upcoming: upcoming.count,
-      confirmed: confirmed.count,
-      attended: attended.count,
-      byConfirmed: [],
-      byAttendance: [],
-    },
-    accountTotal: accounts?.count ?? null,
-    legacySchema: true,
-  };
-}
-
-function Metric({
-  icon: Icon,
-  label,
-  children,
-  hint,
+export default async function Admin({
+  searchParams,
 }: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-  hint?: string;
+  searchParams: Promise<{ period?: string | string[] }>;
 }) {
+  const [access, { t, language }, query] = await Promise.all([
+    adminAccess(),
+    getI18n(),
+    searchParams,
+    requireMember(),
+  ]);
+  if (!access) notFound();
+  if (!access.globalStaff) redirect(languagePath(language, '/admin/events'));
+
+  const period = periods.find((value) => value === query.period) ?? '30';
+  const now = Date.now();
+  const date = new Intl.DateTimeFormat(languageTags[language], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: eventTimeZone,
+  });
+  const fallback = (
+    <div role="status">
+      <span className="sr-only">{t('Cargando…')}</span>
+      <Skeleton className="h-52 rounded-panel" />
+    </div>
+  );
+
   return (
-    <Card className="gap-3">
-      <CardHeader>
-        <CardTitle className={styles.metricLabel}>
-          <Icon aria-hidden="true" size={17} strokeWidth={1.75} />
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className={styles.metricValue}>{children}</div>
-        {hint && <span className={styles.metricHint}>{hint}</span>}
-      </CardContent>
-    </Card>
+    <div className={styles.dashboard}>
+      <header className={styles.header}>
+        <div>
+          <h1>{t('Resumen')}</h1>
+          <p>
+            {date.format(now)} <span>{t('Horario de Iguazú (UTC−3)')}</span>
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/admin/events/new">
+            <Plus size={18} aria-hidden />
+            {t('Crear evento')}
+          </Link>
+        </Button>
+      </header>
+      <Suspense fallback={fallback}>
+        <Agenda access={access} now={now} />
+      </Suspense>
+      <Suspense fallback={fallback}>
+        <Activity access={access} period={period} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Activity({ access, period }: { access: Access; period: string }) {
+  const [{ t, language }, metrics, comparison] = await Promise.all([
+    getI18n(),
+    readDashboardMetrics(access).catch(() => null),
+    readComparison(access, Number(period)).catch(() => undefined),
+  ]);
+  const locale = languageTags[language];
+  const number = new Intl.NumberFormat(locale);
+  const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
+  const shortDate = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const range = (start: string, end: string) =>
+    shortDate.formatRange(new Date(start), new Date(end));
+  const { events, accounts, accountTotal, pageViews, legacySchema } = metrics ?? {};
+  const unavailable = (
+    <p role="status" className={styles.muted}>
+      {t('No pudimos cargar estos datos. Recargá la página para volver a intentarlo.')}
+    </p>
+  );
+  return (
+    <>
+      <div className={styles.split}>
+        <section className={styles.panel} aria-labelledby="period-title" id="periodos">
+          <div className={styles.sectionHead}>
+            <h2 id="period-title">{t('Comparar períodos')}</h2>
+            <nav className={styles.periods} aria-label={t('Duración del período')}>
+              {periods.map((value) => (
+                <Link
+                  key={value}
+                  href={{ pathname: '/admin', query: { period: value } }}
+                  scroll={false}
+                  aria-current={period === value ? 'true' : undefined}
+                >
+                  {t('{count} días').replace('{count}', number.format(Number(value)))}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          {comparison ? (
+            <>
+              <div className={styles.ranges}>
+                <span>
+                  {t('Período actual')}
+                  <b>{range(comparison.currentStart, comparison.currentEnd)}</b>
+                </span>
+                <span>
+                  {t('Período anterior')}
+                  <b>{range(comparison.previousStart, comparison.previousEnd)}</b>
+                </span>
+              </div>
+              <table className={styles.comparison} aria-labelledby="period-title">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('Métrica')}</th>
+                    <th scope="col">{t('Actual')}</th>
+                    <th scope="col">{t('Anterior')}</th>
+                    <th scope="col">{t('Cambio')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      [t('Cuentas nuevas'), comparison.accounts],
+                      [t('Visitas al sitio'), comparison.pageViews],
+                      [t('Inscripciones confirmadas'), comparison.registrations],
+                      [t('Asistencias registradas'), comparison.attendance],
+                    ] as const
+                  ).map(([label, values]) => {
+                    if (!values) return null;
+                    const [current, previous] = values;
+                    const delta = current === null || previous === null ? null : current - previous;
+                    return (
+                      <tr key={label}>
+                        <th scope="row">{label}</th>
+                        <td>{current === null ? '—' : number.format(current)}</td>
+                        <td>{previous === null ? '—' : number.format(previous)}</td>
+                        <td data-trend={delta ? (delta > 0 ? 'up' : 'down') : undefined}>
+                          {delta === null ? '—' : signed.format(delta)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {comparison.pageViews?.includes(null) && (
+                <p className={styles.muted}>
+                  {t('Las visitas todavía no tienen datos completos para ambos períodos.')}
+                </p>
+              )}
+            </>
+          ) : comparison === null ? (
+            <p className={styles.muted}>{t('Fuente pendiente')}</p>
+          ) : (
+            unavailable
+          )}
+        </section>
+
+        {accountTotal != null && (
+          <section className={styles.panel} aria-labelledby="community-title">
+            <div className={styles.sectionHead}>
+              <h2 id="community-title">{t('Comunidad')}</h2>
+              <Link href="/admin/members">
+                {t('Usuarios')}
+                <span aria-hidden>↗</span>
+              </Link>
+            </div>
+            <div className={styles.community}>
+              <div>
+                <strong>{number.format(accountTotal)}</strong>
+                {t('Cuentas registradas')}
+              </div>
+              {accounts && (
+                <div>
+                  <strong>{number.format(accounts.current)}</strong>
+                  {t('Altas este mes')}
+                </div>
+              )}
+            </div>
+            {accounts && (
+              <figure className={styles.figure}>
+                <figcaption>
+                  {t('Altas por mes')}
+                  <span className="sr-only">
+                    {t('Últimos seis meses, incluido el mes en curso.')}
+                  </span>
+                </figcaption>
+                <MonthlyChart months={accounts.months} locale={locale} />
+              </figure>
+            )}
+            <div className={styles.source}>
+              <div>
+                <span>{t('Visitas este mes')}</span>
+                {pageViews?.firstRecordedOn && (
+                  <small>
+                    {t('Datos desde el {date}').replace(
+                      '{date}',
+                      shortDate.format(new Date(pageViews.firstRecordedOn)),
+                    )}
+                  </small>
+                )}
+              </div>
+              <strong>
+                {pageViews?.firstRecordedOn
+                  ? number.format(pageViews.current)
+                  : pageViews && publicPageViewsConfigured()
+                    ? t('Esperando primeras visitas')
+                    : t('Fuente pendiente')}
+              </strong>
+            </div>
+            <div className={styles.source}>
+              <span>{t('Inscripciones a cursos')}</span>
+              <span>{t('Fuente pendiente')}</span>
+            </div>
+          </section>
+        )}
+      </div>
+      {!metrics && unavailable}
+      {legacySchema && (
+        <p role="status" className={styles.muted}>
+          {t(
+            'La base de datos todavía muestra las métricas básicas. Las secciones nuevas se habilitan con la actualización.',
+          )}
+        </p>
+      )}
+      {events && (
+        <section className={styles.events} aria-labelledby="event-metrics">
+          <h2 id="event-metrics">{t('Eventos')}</h2>
+          <dl className={styles.totals}>
+            <div>
+              <dt>{t('Próximos eventos')}</dt>
+              <dd>{number.format(events.upcoming)}</dd>
+            </div>
+            <div>
+              <dt>{t('Inscripciones confirmadas')}</dt>
+              <dd>{number.format(events.confirmed)}</dd>
+            </div>
+            <div>
+              <dt>{t('Asistencias registradas')}</dt>
+              <dd>{number.format(events.attended)}</dd>
+            </div>
+          </dl>
+          {!legacySchema && (
+            <>
+              <p className={styles.muted}>
+                {t('Rankings de eventos realizados en los últimos seis meses.')}
+              </p>
+              <div className={styles.rankings}>
+                <Ranking
+                  title={t('Eventos con más inscripciones')}
+                  items={events.byConfirmed}
+                  number={number}
+                  empty={t('Todavía no hay inscripciones confirmadas en este período.')}
+                />
+                <Ranking
+                  title={t('Eventos con más asistencia')}
+                  items={events.byAttendance}
+                  number={number}
+                  empty={t('Todavía no hay asistencias registradas en este período.')}
+                />
+              </div>
+            </>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+function MonthlyChart({
+  months,
+  locale,
+}: {
+  months: NonNullable<Metrics['accounts']>['months'];
+  locale: string;
+}) {
+  const number = new Intl.NumberFormat(locale);
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  const max = Math.max(1, ...months.map(({ count }) => count));
+  return (
+    <ol className={styles.chart}>
+      {months.map(({ month, count }) => (
+        <li key={month}>
+          <strong>{number.format(count)}</strong>
+          <span aria-hidden>
+            <span style={{ height: `${(count / max) * 100}%` }} />
+          </span>
+          <time dateTime={month.slice(0, 7)}>{monthFormat.format(new Date(month))}</time>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -155,281 +316,27 @@ function Ranking({
   empty,
 }: {
   title: string;
-  items: z.infer<typeof rankedEvent>[];
+  items: Metrics['events']['byConfirmed'];
   number: Intl.NumberFormat;
   empty: string;
 }) {
   return (
-    <Card className="gap-2">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {items.length ? (
-          <ol className={styles.ranking}>
-            {items.map(({ id, title: eventTitle, count }) => (
-              <li key={id}>
-                <Link href={`/admin/events/${id}/edit`}>
-                  <span>{eventTitle}</span>
-                  <strong>{number.format(count)}</strong>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className={styles.muted}>{empty}</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-export default async function Admin({
-  searchParams,
-}: {
-  searchParams: Promise<{ period?: string | string[] }>;
-}) {
-  await requireMember();
-  const [access, { t, language }, query] = await Promise.all([
-    adminAccess(),
-    getI18n(),
-    searchParams,
-  ]);
-  if (!access) notFound();
-  if (!access.globalStaff) redirect(languagePath(language, '/admin/events'));
-
-  const period = periods.find((value) => value === query.period) ?? '30';
-  const [{ accounts, pageViews, events, accountTotal, legacySchema }, comparison] =
-    await Promise.all([readDashboardMetrics(access), readComparison(access, Number(period))]);
-
-  const locale = languageTags[language];
-  const number = new Intl.NumberFormat(locale);
-  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
-  const longDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  const trackingConfigured = publicPageViewsConfigured();
-  const signedNumber = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
-  const maxCount = Math.max(1, ...(accounts?.months.map(({ count }) => count) ?? []));
-
-  return (
-    <div className={styles.dashboard}>
-      <header>
-        <h1>{t('Resumen')}</h1>
-        <p className={styles.muted}>{t('Actividad de IGUA.DEV en horario de Iguazú.')}</p>
-      </header>
-
-      {legacySchema && (
-        <p role="status" className={styles.muted}>
-          {t(
-            'La base de datos todavía muestra las métricas básicas. Las secciones nuevas se habilitan con la actualización.',
-          )}
-        </p>
+    <section>
+      <h3>{title}</h3>
+      {items.length ? (
+        <ol>
+          {items.map(({ id, title, count }) => (
+            <li key={id}>
+              <Link href={`/admin/events/${id}/attendees`}>
+                <span>{title}</span>
+                <strong>{number.format(count)}</strong>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className={styles.muted}>{empty}</p>
       )}
-
-      <Card id="periodos">
-        <CardHeader className="gap-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="grid gap-1">
-              <CardTitle>{t('Comparar períodos')}</CardTitle>
-              <CardDescription>{t('Dos períodos de igual duración, hasta ayer.')}</CardDescription>
-            </div>
-            <nav className="filter-bar" aria-label={t('Duración del período')}>
-              {periods.map((value) => (
-                <Link
-                  key={value}
-                  href={{ pathname: '/admin', query: { period: value }, hash: 'periodos' }}
-                  aria-current={value === period ? 'true' : undefined}
-                  className={`filter${value === period ? ' active' : ''}`}
-                >
-                  {t('{count} días').replace('{count}', number.format(Number(value)))}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          {comparison ? (
-            <>
-              <div
-                className="data-table-wrap"
-                tabIndex={0}
-                role="region"
-                aria-label={t('Comparar períodos')}
-              >
-                <table className={`data-table ${styles.comparisonTable}`}>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('Métrica')}</th>
-                      <th scope="col">
-                        {t('Período actual')}
-                        <span className={styles.periodDates}>
-                          {longDate.formatRange(
-                            new Date(comparison.currentStart),
-                            new Date(comparison.currentEnd),
-                          )}
-                        </span>
-                      </th>
-                      <th scope="col">
-                        {t('Período anterior')}
-                        <span className={styles.periodDates}>
-                          {longDate.formatRange(
-                            new Date(comparison.previousStart),
-                            new Date(comparison.previousEnd),
-                          )}
-                        </span>
-                      </th>
-                      <th scope="col">{t('Cambio')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(
-                      [
-                        [t('Cuentas nuevas'), comparison.accounts],
-                        [t('Visitas al sitio'), comparison.pageViews],
-                        [t('Inscripciones confirmadas'), comparison.registrations],
-                        [t('Asistencias registradas'), comparison.attendance],
-                      ] as const
-                    ).map(([label, values]) => {
-                      if (values === null) return null;
-                      const [current, previous] = values;
-                      return (
-                        <tr key={label}>
-                          <th scope="row">{label}</th>
-                          <td>{current === null ? '—' : number.format(current)}</td>
-                          <td>{previous === null ? '—' : number.format(previous)}</td>
-                          <td>
-                            {current === null || previous === null
-                              ? '—'
-                              : signedNumber.format(current - previous)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {comparison.pageViews?.some((value) => value === null) && (
-                <p className={styles.muted}>
-                  {t('Las visitas todavía no tienen datos completos para ambos períodos.')}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className={styles.muted}>{t('Fuente pendiente')}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      {accountTotal !== null && (
-        <section className={styles.dashboardSection} aria-labelledby="igua-community-metrics">
-          <h2 className={styles.sectionTitle} id="igua-community-metrics">
-            {t('Comunidad')}
-          </h2>
-          <div className={styles.metricGrid}>
-            <Metric icon={Users} label={t('Cuentas registradas')}>
-              {number.format(accountTotal)}
-            </Metric>
-            {accounts && (
-              <Metric icon={UserPlus} label={t('Altas este mes')}>
-                {number.format(accounts.current)}
-              </Metric>
-            )}
-            <Metric
-              icon={Eye}
-              label={t('Visitas este mes')}
-              hint={
-                pageViews?.firstRecordedOn
-                  ? t('Datos desde el {date}').replace(
-                      '{date}',
-                      longDate.format(new Date(pageViews.firstRecordedOn)),
-                    )
-                  : undefined
-              }
-            >
-              {pageViews?.firstRecordedOn ? (
-                number.format(pageViews.current)
-              ) : (
-                <Badge variant="secondary">
-                  {t(
-                    pageViews && trackingConfigured
-                      ? 'Esperando primeras visitas'
-                      : 'Fuente pendiente',
-                  )}
-                </Badge>
-              )}
-            </Metric>
-            <Metric icon={GraduationCap} label={t('Inscripciones a cursos')}>
-              <Badge variant="secondary">{t('Fuente pendiente')}</Badge>
-            </Metric>
-          </div>
-
-          {accounts && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('Altas por mes')}</CardTitle>
-                <CardDescription>
-                  {t('Últimos seis meses, incluido el mes en curso.')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ol className={styles.chart}>
-                  {accounts.months.map(({ month, count }) => (
-                    <li key={month} className={styles.chartPoint}>
-                      <strong>{number.format(count)}</strong>
-                      <span className={styles.barTrack} aria-hidden="true">
-                        <span
-                          className={styles.bar}
-                          style={{ blockSize: `${(count / maxCount) * 100}%` }}
-                        />
-                      </span>
-                      <time dateTime={month.slice(0, 7)}>
-                        {monthFormat.format(new Date(month))}
-                      </time>
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
-          )}
-        </section>
-      )}
-
-      <section className={styles.dashboardSection} aria-labelledby="igua-event-metrics">
-        <h2 className={styles.sectionTitle} id="igua-event-metrics">
-          {t('Eventos')}
-        </h2>
-        <div className={styles.metricGrid}>
-          <Metric icon={CalendarDays} label={t('Próximos eventos')}>
-            {number.format(events.upcoming)}
-          </Metric>
-          <Metric icon={ClipboardCheck} label={t('Inscripciones confirmadas')}>
-            {number.format(events.confirmed)}
-          </Metric>
-          <Metric icon={Activity} label={t('Asistencias registradas')}>
-            {number.format(events.attended)}
-          </Metric>
-        </div>
-        {!legacySchema && (
-          <>
-            <p className={styles.muted}>
-              {t('Rankings de eventos realizados en los últimos seis meses.')}
-            </p>
-            <div className={styles.panelGrid}>
-              <Ranking
-                title={t('Eventos con más inscripciones')}
-                items={events.byConfirmed}
-                number={number}
-                empty={t('Todavía no hay inscripciones confirmadas en este período.')}
-              />
-              <Ranking
-                title={t('Eventos con más asistencia')}
-                items={events.byAttendance}
-                number={number}
-                empty={t('Todavía no hay asistencias registradas en este período.')}
-              />
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+    </section>
   );
 }

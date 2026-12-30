@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Globe, LockKeyhole } from 'lucide-react';
+import { ChevronDown, Globe, LockKeyhole } from 'lucide-react';
 import type { FormState } from '@/components/action-form';
 import { useI18n } from '@/components/i18n/provider';
 import { StatusBadge } from '@/components/ui/badge';
@@ -52,6 +52,7 @@ export function ProfileVisibility({ publicProfile }: { publicProfile: boolean })
         >
           <Icon aria-hidden="true" />
           {visibility}
+          <ChevronDown aria-hidden="true" />
         </StatusBadge>
       </PopoverTrigger>
       <PopoverContent align="end">

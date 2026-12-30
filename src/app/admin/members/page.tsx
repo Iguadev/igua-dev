@@ -7,7 +7,8 @@ import {
   accountStatus,
   accountStatusLabels,
   accountStatusTones,
-  adminMemberFilters,
+  memberListState,
+  type MemberListParams,
   adminMemberRows,
   memberGroups,
   memberRoleLabels,
@@ -17,6 +18,7 @@ import { languagePath, languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { eventTimeZone } from '@/lib/utils';
 import { AdminTableToolbar } from '../admin-table-toolbar';
+import styles from '../admin.module.css';
 
 const membersPath = '/admin/members';
 const pageSize = 25;
@@ -24,25 +26,15 @@ const pageSize = 25;
 export default async function Members({
   searchParams,
 }: {
-  searchParams: Promise<{
-    q?: string;
-    role?: string;
-    status?: string;
-    page?: string;
-    group?: string;
-  }>;
+  searchParams: Promise<MemberListParams>;
 }) {
   const [admin, { t, language }, filters] = await Promise.all([
     requireStaff(true),
     getI18n(),
     searchParams,
   ]);
-  const memberFilters = adminMemberFilters(filters);
+  const { filters: memberFilters, page, query, detailQuery } = memberListState(filters);
   const { p_search: q, p_group: group, p_role: role, p_status: status } = memberFilters;
-  const page =
-    typeof filters.page === 'string' && /^\d{1,6}$/.test(filters.page)
-      ? Math.min(100000, Math.max(1, Number(filters.page)))
-      : 1;
 
   const [result, countResult] = await Promise.all([
     admin.client.rpc('admin_member_list', { ...memberFilters, p_page: page }),
@@ -64,22 +56,12 @@ export default async function Members({
     timeZone: eventTimeZone,
   });
   const commonFilters = { ...(q ? { q } : {}), ...(status ? { status } : {}) };
-  const groupQuery = group === 'team' ? { group } : {};
-  const exportQuery = new URLSearchParams();
-  if (q) exportQuery.set('q', q);
-  if (status) exportQuery.set('status', status);
-  if (group === 'team') exportQuery.set('group', group);
-  if (role) exportQuery.set('role', role);
+  const exportQuery = new URLSearchParams(query);
   const paginationHref = (target: number) => ({
     pathname: membersPath,
-    query: {
-      ...commonFilters,
-      ...groupQuery,
-      ...(role ? { role } : {}),
-      page: target,
-    },
+    query: { ...query, page: target },
   });
-  const groupLabels = { members: t('Usuarios normales'), team: t('Equipo') };
+  const groupLabels = { members: t('Integrantes'), team: t('Equipo') };
   const hasFilters = Boolean(q || role || status);
   const emptyState =
     page > 1
@@ -98,7 +80,7 @@ export default async function Members({
               description: t('Podés asignar un rol de equipo desde la ficha de un usuario.'),
             }
           : {
-              title: t('Todavía no hay usuarios normales.'),
+              title: t('Todavía no hay integrantes.'),
               description: t('Las nuevas cuentas aparecen acá cuando se registran.'),
             };
 
@@ -171,7 +153,12 @@ export default async function Members({
       </AdminTableToolbar>
 
       {members.data.length ? (
-        <div className="data-table-wrap" role="region" aria-label={groupLabels[group]} tabIndex={0}>
+        <div
+          className={`data-table-wrap ${styles.records}`}
+          role="region"
+          aria-label={groupLabels[group]}
+          tabIndex={0}
+        >
           <table className="data-table">
             <thead>
               <tr>
@@ -189,7 +176,7 @@ export default async function Members({
                   <td>
                     <Link
                       className="text-link font-semibold"
-                      href={{ pathname: `${membersPath}/${member.id}`, query: groupQuery }}
+                      href={{ pathname: `${membersPath}/${member.id}`, query: detailQuery }}
                     >
                       {member.display_name || t('Onboarding pendiente')}
                     </Link>
@@ -199,16 +186,16 @@ export default async function Members({
                       </p>
                     )}
                   </td>
-                  <td>{member.city || '—'}</td>
-                  <td>
+                  <td data-label={t('Ciudad')}>{member.city || '—'}</td>
+                  <td data-label={t('Rol')}>
                     {member.roles.map((value) => t(memberRoleLabels[value])).join(', ') || '—'}
                   </td>
-                  <td>
+                  <td data-label={t('Estado')}>
                     <StatusBadge tone={accountStatusTones[member.status]}>
                       {t(accountStatusLabels[member.status])}
                     </StatusBadge>
                   </td>
-                  <td>
+                  <td data-label={t('Fecha de alta')}>
                     <time dateTime={member.created_at}>
                       {date.format(new Date(member.created_at))}
                     </time>
@@ -221,7 +208,7 @@ export default async function Members({
                         <Link
                           href={{
                             pathname: `${membersPath}/${member.id}`,
-                            query: groupQuery,
+                            query: detailQuery,
                             hash: 'rol',
                           }}
                         >

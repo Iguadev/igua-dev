@@ -12,5 +12,17 @@ export default function LocalizedLink({ href, ...props }: ComponentProps<typeof 
           ...href,
           pathname: href.pathname ? languagePath(language, href.pathname) : href.pathname,
         };
-  return <NextLink href={target} {...props} />;
+  // A partial prefetch through the language rewrite can reuse the default dashboard tab.
+  const rewrittenTab =
+    language !== 'es' &&
+    typeof href === 'string' &&
+    href.startsWith('/dashboard/') &&
+    href.includes('?tab=');
+  return (
+    <NextLink
+      href={target}
+      {...props}
+      prefetch={rewrittenTab && props.prefetch === undefined ? false : props.prefetch}
+    />
+  );
 }

@@ -6,6 +6,7 @@ import { getI18n } from '@/lib/i18n/server';
 import { languagePath } from '@/lib/i18n/routing';
 import { requireStaff } from '@/features/auth/guards';
 import { requireEventManager } from '@/features/admin/event-access';
+import { pageInput, programInput } from './editor';
 import { eventSchema } from '@/lib/validation';
 import { rateLimit } from '@/lib/rate-limit';
 import { slugify } from '@/lib/utils';
@@ -153,18 +154,26 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
     }
     error = result.error;
   } else if (action === 'inquiry') {
-    const status = z.enum(['new', 'contacted', 'closed']).safeParse(form.get('status'));
-    if (!id.success || !status.success) return { message: 'Datos inválidos.' };
-    ({ error } = await member.client
+    const statuses = z.enum(['new', 'contacted', 'closed']);
+    const status = statuses.safeParse(form.get('status'));
+    const previous = statuses.safeParse(form.get('previous_status'));
+    if (!id.success || !status.success || !previous.success) return { message: 'Datos inválidos.' };
+    const result = await member.client
       .from('partnership_inquiries')
       .update({ status: status.data })
-      .eq('id', id.data));
+      .eq('id', id.data)
+      .eq('status', previous.data)
+      .select('id')
+      .maybeSingle();
+    if (!result.error && !result.data)
+      return { message: 'La consulta cambió. Recargá la página antes de actualizarla.' };
+    error = result.error;
   } else if (action === 'partner') {
     const parsed = z
       .object({
         name: z.string().trim().min(2).max(150),
         website: z.union([z.literal(''), z.url().refine((v) => /^https?:\/\//.test(v))]),
-        category: z.string().min(2).max(60),
+        category: z.string().trim().min(2).max(60),
       })
       .safeParse(Object.fromEntries(form));
     if (!parsed.success) return { message: 'Revisá el nombre, la categoría y el enlace.' };
@@ -174,30 +183,57 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
       approved: form.get('approved') === 'on',
     };
     if (form.get('id')) {
-      if (!id.success) return { message: 'Datos inválidos.' };
-      ({ error } = await member.client.from('partners').update(data).eq('id', id.data));
+      const revision = z.iso.datetime({ offset: true }).safeParse(form.get('revision'));
+      if (!id.success || !revision.success) return { message: 'Datos inválidos.' };
+      const result = await member.client
+        .from('partners')
+        .update(data)
+        .eq('id', id.data)
+        .eq('updated_at', revision.data)
+        .select('id')
+        .maybeSingle();
+      if (!result.error && !result.data)
+        return { message: 'La alianza cambió. Recargá la página antes de guardar.' };
+      error = result.error;
     } else {
       ({ error } = await member.client.from('partners').insert(data));
     }
-  } else if (action === 'content') {
-    const parsed = z
-      .object({
-        slug: z
-          .string()
-          .regex(/^[a-z0-9-]+$/)
-          .max(80),
-        title: z.string().trim().min(3).max(150),
-        body: z.string().trim().min(20).max(15000),
-      })
-      .safeParse(Object.fromEntries(form));
+  } else if (action === 'content' || action === 'program') {
+    const raw = Object.fromEntries(form);
+    const parsed = action === 'content' ? pageInput.safeParse(raw) : programInput.safeParse(raw);
     if (!parsed.success)
-      return { message: 'Revisá el título, slug y contenido (mínimo 20 caracteres).' };
-    ({ error } = await member.client
-      .from('content_pages')
-      .upsert(
-        { ...parsed.data, published: form.get('published') === 'on' },
-        { onConflict: 'slug' },
-      ));
+      return {
+        message:
+          action === 'content'
+            ? 'Revisá el título, slug y contenido (mínimo 20 caracteres).'
+            : 'Revisá el programa y su descripción.',
+      };
+    const values =
+      'body' in parsed.data
+        ? { ...parsed.data, published: form.get('published') === 'on' }
+        : parsed.data;
+    const table = member.client.from(action === 'content' ? 'content_pages' : 'programs');
+    if (form.has('id')) {
+      const revision = z.iso.datetime({ offset: true }).safeParse(form.get('revision'));
+      if (!id.success || !revision.success) return { message: 'Datos inválidos.' };
+      const result = await table
+        .update(values)
+        .eq('id', id.data)
+        .eq('slug', values.slug)
+        .eq('updated_at', revision.data)
+        .select('id')
+        .maybeSingle();
+      if (!result.error && !result.data)
+        return { message: 'Este contenido cambió. Recargá la página antes de guardar.' };
+      error = result.error;
+    } else {
+      const result = await table.insert<typeof values>(values);
+      if (result.error?.code === '23505')
+        return {
+          message: 'Ese identificador ya existe. Elegí otro o editá el registro existente.',
+        };
+      error = result.error;
+    }
   } else if (action === 'venue') {
     const parsed = z
       .object({
@@ -220,22 +256,6 @@ export async function staffMutation(_state: FormState, form: FormData): Promise<
       .safeParse(Object.fromEntries(form));
     if (!parsed.success) return { message: 'Revisá los datos de la persona invitada.' };
     ({ error } = await member.client.from('event_speakers').insert(parsed.data));
-  } else if (action === 'program') {
-    const parsed = z
-      .object({
-        slug: z
-          .string()
-          .regex(/^[a-z0-9-]+$/)
-          .max(100),
-        title: z.string().trim().min(3).max(150),
-        description: z.string().trim().min(20).max(2000),
-        accent: z.enum(['green', 'purple', 'blue', 'orange']),
-        status: z.enum(['draft', 'planned', 'active', 'archived']),
-        sort_order: z.coerce.number().int().min(0).max(100),
-      })
-      .safeParse(Object.fromEntries(form));
-    if (!parsed.success) return { message: 'Revisá el programa y su descripción.' };
-    ({ error } = await member.client.from('programs').upsert(parsed.data, { onConflict: 'slug' }));
   } else if (action === 'program_event') {
     const parsed = z
       .object({ event_id: z.uuid(), program_id: z.uuid() })

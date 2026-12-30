@@ -2,95 +2,153 @@
   container-type: inline-size;
   min-inline-size: 0;
 }
-
 .panel[hidden] {
   display: none;
 }
-
-.account,
-.preferences {
+.account {
+  --pad: clamp(1rem, 2.75cqi, 1.875rem);
   display: grid;
-  min-inline-size: 0;
-  gap: 1rem;
+  gap: clamp(1.5rem, 4cqi, 2.75rem);
 }
-
-.account section {
-  min-inline-size: 0;
-  scroll-margin-block-start: 1rem;
+.preferences,
+.deletion {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
 }
-
-.settingCard {
-  gap: 0.875rem;
-  padding-block: var(--panel-padding);
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.875rem 1.25rem;
+  align-items: start;
+  padding: var(--pad);
+  scroll-margin: 1rem;
 }
-
-.cardHeading {
+.row + .row {
+  border-block-start: 1px solid var(--border);
+}
+.row > svg {
+  color: var(--primary);
+  margin-top: 0.125rem;
+}
+.row p {
+  margin-block-start: 0.375rem;
+  max-inline-size: 62ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.row > :last-child:not(div) {
+  align-self: center;
+}
+.row > div > a {
+  margin-block-start: 0.25rem;
+}
+.private,
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  font-weight: 550;
+  font-size: 0.875rem;
+  min-block-size: var(--control-height);
+}
+.updates {
+  display: grid;
+  justify-items: end;
+  max-inline-size: 17rem;
+}
+.toggle {
+  color: var(--muted-foreground);
+}
+.toggle > span {
+  display: grid;
+  align-items: center;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--input);
+  padding: 0.25rem;
+}
+.toggle > span::before {
+  content: '';
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--background);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.toggle[aria-checked='true'] {
+  color: var(--foreground);
+}
+.toggle[aria-checked='true'] > span {
+  background: var(--primary);
+}
+.toggle[aria-checked='true'] > span::before {
+  transform: translateX(1.25rem);
+}
+.updates .error {
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
+.deletion {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--destructive) 22%, var(--border));
+}
+.deletion > svg {
+  color: var(--destructive);
+}
+.confirm:global(.form) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 0.875rem;
 }
-
-.cardCopy {
-  display: grid;
-  min-width: 0;
-  gap: 0.25rem;
+.confirm > div {
+  grid-column: 1 / -1;
 }
-
-.settingIcon {
-  inline-size: 2.375rem;
-  block-size: 2.375rem;
-  padding: 0.5625rem;
-  border-radius: var(--control-radius);
-  background: var(--accent);
-  color: var(--primary);
+.confirm:global(.form) :global(.button) {
+  white-space: normal;
+  max-inline-size: 100%;
+  padding-inline: 0.875rem;
+  text-align: center;
+  justify-self: end;
+  font-size: 0.875rem;
 }
-
-.deletion .settingCard {
-  border-color: color-mix(in srgb, var(--destructive) 24%, var(--border));
+.confirm > :global(.form-message) {
+  grid-row: 2;
 }
-
-.deletion .settingIcon {
-  background: color-mix(in srgb, var(--destructive) 12%, var(--card));
-  color: var(--destructive);
-}
-
-@container (min-width: 48rem) {
-  .account {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    align-items: start;
+@media (max-width: 32rem) {
+  .confirm:global(.form) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .confirm:global(.form) :global(.button) {
+    width: 100%;
   }
 }
-
-.heading {
-  color: var(--foreground);
-  font-size: var(--text-subheading);
-  font-weight: var(--text-subheading--font-weight);
-  line-height: var(--text-subheading--line-height);
-  overflow-wrap: anywhere;
+@container (max-width: 42rem) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .row > :last-child:not(div) {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .updates {
+    justify-items: start;
+  }
 }
-
-.cardBody {
-  margin-inline: 1.25rem;
-  padding: 0.875rem 0 0;
-  border-block-start: 1px solid var(--border);
+@container (max-width: 24rem) {
+  .row > :last-child:not(div) {
+    grid-column: 1 / -1;
+  }
+  .deletion > button {
+    inline-size: 100%;
+  }
 }
-
-.cardBody :global(.form) {
-  max-width: none;
-  gap: 0.875rem;
-}
-
-.cardBody :global(.button) {
-  max-inline-size: 100%;
-  min-block-size: var(--control-height);
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.loading {
-  width: min(36rem, 100%);
-  min-height: 5rem;
-  border-radius: var(--control-radius);
-  background: var(--surface);
+@media (prefers-reduced-motion: reduce) {
+  .toggle > span::before {
+    transition: none;
+  }
 }

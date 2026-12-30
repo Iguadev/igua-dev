@@ -9,6 +9,7 @@ import { requireMember } from '@/features/auth/guards';
 import { adminAccess } from '@/features/admin/event-access';
 import { CampusNavigation } from '@/components/campus-navigation';
 import { CampusNotificationProvider } from '@/components/campus-notification-state';
+import { WalletVisibilityProvider } from '@/components/wallet-visibility';
 import Link from '@/components/localized-link';
 import { DropdownMenuItem } from '@/components/ui/overlays';
 import { Toaster } from '@/components/ui/toast';
@@ -43,11 +44,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
     return <div data-slot="campus-setup">{children}</div>;
   }
   return (
-    <>
-      <CampusNotificationProvider
-        key={member.user.id}
-        initialNotifications={initialCampusNotifications}
-      >
+    <WalletVisibilityProvider key={member.user.id}>
+      <CampusNotificationProvider initialNotifications={initialCampusNotifications}>
         <div
           id="campus-shell"
           className={styles.shell}
@@ -83,7 +81,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           error: t('Error'),
         }}
       />
-    </>
+    </WalletVisibilityProvider>
   );
 }
 

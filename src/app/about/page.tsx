@@ -15,6 +15,7 @@ import { PublicPageMotion } from '@/components/public-page-motion';
 import { CommunityChannelLinks } from '@/components/community-channel-links';
 import { JsonLd } from '@/components/json-ld';
 import { pick } from '@/lib/i18n/routing';
+import { defaultPages } from '@/features/content/pages';
 import { getI18n } from '@/lib/i18n/server';
 import { faqEntities, localizeMetadata } from '@/lib/seo';
 import Link from '@/components/localized-link';
@@ -55,7 +56,7 @@ export default async function About() {
       {
         question: 'A participação é gratuita?',
         answer:
-          'Sim. A participação é gratuita e aberta a pessoas de todos os níveis de experiência. As inscrições abrem quando os serviços da comunidade estiverem conectados.',
+          'Sim. A participação é gratuita e não exige experiência prévia. Para participar, acesse iguazu.dev, entre com a Pollar e complete seu perfil.',
       },
       {
         question: 'O que posso aprender aqui?',
@@ -77,7 +78,7 @@ export default async function About() {
       {
         question: 'Is membership free?',
         answer:
-          'Yes. Membership is free and open to people at every experience level. Registration opens once the community services are connected.',
+          'Yes. Membership is free and open to all experience levels. To join, sign in with Pollar at iguazu.dev and complete your profile.',
       },
       {
         question: 'What can I learn here?',
@@ -99,7 +100,7 @@ export default async function About() {
       {
         question: '¿La membresía es gratuita?',
         answer:
-          'Sí. La membresía es gratuita y está abierta a todos los niveles de experiencia. El registro se habilitará cuando se conecten los servicios de la comunidad.',
+          'Sí. Sumarte es gratis y no necesitás experiencia previa. Iniciá sesión con Pollar en iguazu.dev y completá tu perfil.',
       },
       {
         question: '¿Qué puedo aprender acá?',
@@ -111,9 +112,7 @@ export default async function About() {
   return (
     <PublicPageMotion className={`container page-content ${styles.page}`}>
       <header className={styles.hero} data-public-enter>
-        <h1>
-          {page?.title || t('El talento está acá. Las oportunidades también pueden estarlo.')}
-        </h1>
+        <h1>{page?.title || t(defaultPages.about.title)}</h1>
         <div className={styles.heroAside}>
           <p>
             {t(
@@ -139,12 +138,7 @@ export default async function About() {
           />
           <h2 id="about-story">{t('Un punto de encuentro.')}</h2>
           <div className={styles.storyText}>
-            <p className={styles.storyBody}>
-              {page?.body ||
-                t(
-                  'Somos una comunidad independiente de developers, estudiantes, diseñadores, founders y personas curiosas por la tecnología. Queremos que una idea encuentre a su equipo, que una pregunta abra una conversación y que aprender no sea una tarea solitaria.',
-                )}
-            </p>
+            <p className={styles.storyBody}>{page?.body || t(defaultPages.about.body)}</p>
             <p>
               {t(
                 'Nuestra ciudad es parte de una región que conecta Argentina, Brasil y Paraguay. Esa cercanía nos inspira a pensar sin fronteras, con los pies en Iguazú.',

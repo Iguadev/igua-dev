@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { languagePath, pick } from '@/lib/i18n/routing';
+import { defaultPages } from '@/features/content/pages';
 import { getI18n } from '@/lib/i18n/server';
 import { supabaseConfig } from '@/lib/env';
 import { localizeMetadata } from '@/lib/seo';
@@ -32,10 +33,8 @@ export default async function Home() {
   const { t, language } = await getI18n();
   const hasLiveContent = supabaseConfig() !== null;
   const originIntro = {
-    title: t('No hace falta irse lejos para llegar lejos.'),
-    body: t(
-      'Nacemos en Puerto Iguazú, en un lugar donde se encuentran países, culturas e ideas. Creemos que el talento de acá merece un espacio para encontrarse y crecer.',
-    ),
+    title: t(defaultPages.origin.title),
+    body: t(defaultPages.origin.body),
     highlight: pick(language, { es: 'llegar lejos', pt: 'ir longe', en: 'go far' }),
   };
   const partnerInvitation = (

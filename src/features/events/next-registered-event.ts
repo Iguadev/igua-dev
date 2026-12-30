@@ -10,6 +10,7 @@ type RegisteredEventRow = {
   slug: string;
   title: string;
   starts_at: string;
+  ends_at: string;
   time_zone: string;
   modality?: EventModality | null;
   venues: { name: string } | null;
@@ -17,44 +18,43 @@ type RegisteredEventRow = {
 };
 
 const eventColumns =
-  'id,slug,title,starts_at,time_zone,venues(name),event_registrations!inner(status)';
+  'id,slug,title,starts_at,ends_at,time_zone,venues(name),event_registrations!inner(status)';
 
-export type NextRegisteredEvent = NonNullable<Awaited<ReturnType<typeof nextRegisteredEvent>>>;
+export type NextRegisteredEvent = NonNullable<
+  Awaited<ReturnType<typeof activeRegistrations>>['next']
+>;
 
-export const nextRegisteredEvent = cache(async function nextRegisteredEvent() {
+export const activeRegistrations = cache(async function activeRegistrations(now: string) {
   const { client, user } = await requireMember();
-  const now = new Date().toISOString();
+  // Count the same registrations we show in My events, including meetups still in progress.
   const read = (columns: string) =>
     client
       .from('events')
-      .select(columns)
+      .select(columns, { count: 'exact' })
       .eq('status', 'published')
-      .gt('starts_at', now)
+      .gt('ends_at', now)
       .eq('event_registrations.member_id', user.id)
       .in('event_registrations.status', ['confirmed', 'waitlisted'])
+      .is('event_registrations.attended_at', null)
       .order('starts_at')
       .order('id')
       .limit(1)
-      .maybeSingle()
-      .overrideTypes<RegisteredEventRow, { merge: false }>();
+      .overrideTypes<RegisteredEventRow[], { merge: false }>();
 
   let result = await read(`${eventColumns},modality`);
   if (result.error?.code === '42703' && /\bmodality\b/.test(result.error.message)) {
     result = await read(eventColumns);
   }
   if (result.error) throw new Error('Could not load the next registered event');
-  if (!result.data) return null;
-
-  const { id, slug, title, starts_at, time_zone, modality, venues, event_registrations } =
-    result.data;
+  const row = result.data[0];
+  if (!row) return { next: null, count: 0 };
+  const { venues, event_registrations, ...event } = row;
   return {
-    id,
-    slug,
-    title,
-    starts_at,
-    time_zone,
-    modality: modality ?? null,
-    venue: venues?.name ?? null,
-    registrationStatus: event_registrations[0].status,
+    next: {
+      ...event,
+      venue: venues?.name ?? null,
+      registrationStatus: event_registrations[0].status,
+    },
+    count: result.count,
   };
 });

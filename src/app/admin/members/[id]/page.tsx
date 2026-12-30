@@ -10,6 +10,8 @@ import {
   accountStatusLabels,
   accountStatusTones,
   adminMemberAccount,
+  memberListState,
+  type MemberListParams,
   memberRole,
   memberRoleLabels,
 } from '@/features/admin/member-accounts';
@@ -71,9 +73,9 @@ export default async function MemberDetails({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ group?: string }>;
+  searchParams: Promise<MemberListParams>;
 }) {
-  const [admin, { t, language }, { id }, { group }] = await Promise.all([
+  const [admin, { t, language }, { id }, filters] = await Promise.all([
     requireStaff(true),
     getI18n(),
     params,
@@ -122,7 +124,7 @@ export default async function MemberDetails({
       <header className="grid gap-3">
         <Link
           className="text-link w-fit text-sm"
-          href={group === 'team' ? '/admin/members?group=team' : '/admin/members'}
+          href={{ pathname: '/admin/members', query: memberListState(filters).detailQuery }}
         >
           {t('Volver a usuarios')}
         </Link>

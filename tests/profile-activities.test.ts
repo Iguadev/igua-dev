@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveProfile, saveProfileVisibility } from '../src/features/members/actions';
+import {
+  requestDeletion,
+  saveCommunityUpdates,
+  saveProfile,
+  saveProfileVisibility,
+} from '../src/features/members/actions';
+import { profileLinkIssue } from '../src/features/members/profile-links';
 import {
   decodeProfileActivities,
   normalizeCustomActivity,
@@ -147,5 +153,58 @@ describe('independent profile visibility', () => {
     expect(rpc).toHaveBeenCalledExactlyOnceWith('set_profile_visibility', {
       p_public_profile: false,
     });
+  });
+});
+
+describe('profile links during onboarding and editing', () => {
+  it('accepts optional links and identifies the first invalid field', () => {
+    const data = new FormData();
+    expect(profileLinkIssue(data)).toBeNull();
+    data.set('github_url', 'https://example.org/github.com');
+    data.set('website', 'ftp://example.org');
+    expect(profileLinkIssue(data)?.field).toBe('github_url');
+    data.set('github_url', 'https://github.com/example');
+    expect(profileLinkIssue(data)?.field).toBe('website');
+    data.set('website', 'https://example.org');
+    data.set('linkedin_url', 'https://');
+    expect(profileLinkIssue(data)?.field).toBe('linkedin_url');
+    data.set('linkedin_url', '');
+    expect(profileLinkIssue(data)).toBeNull();
+  });
+});
+
+describe('member account preferences', () => {
+  beforeEach(() => rpc.mockReset());
+
+  it.each([true, false])('changes only the updates preference to %s', async (enabled) => {
+    const form = new FormData();
+    form.set('preferences', 'community-updates');
+    form.set('public_profile', 'true');
+    if (enabled) form.set('updates', 'on');
+    rpc.mockResolvedValueOnce({ error: null });
+    await expect(saveCommunityUpdates({}, form)).resolves.toMatchObject({ ok: true });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('set_community_updates', { p_updates: enabled });
+  });
+
+  it('directs members to the profile editor if the preference RPC is unavailable', async () => {
+    const form = new FormData();
+    form.set('preferences', 'community-updates');
+    rpc.mockResolvedValueOnce({ error: { code: 'PGRST202' } });
+    await expect(saveCommunityUpdates({}, form)).resolves.toEqual({
+      message: 'Por ahora, guardá esta preferencia desde la pestaña Perfil.',
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires explicit confirmation to request deletion', async () => {
+    const form = new FormData();
+    await expect(requestDeletion({}, form)).resolves.toEqual({
+      message: 'Confirmá que querés solicitar la eliminación.',
+    });
+    expect(rpc).not.toHaveBeenCalled();
+    form.set('confirm', 'on');
+    rpc.mockResolvedValueOnce({ error: null });
+    await expect(requestDeletion({}, form)).resolves.toMatchObject({ ok: true });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('request_deletion');
   });
 });

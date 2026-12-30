@@ -5,6 +5,26 @@ export const accountStatus = z.enum(['active', 'suspended', 'blocked', 'disabled
 export const memberGroups = ['members', 'team'] as const;
 export const teamRoles = memberRole.options.filter((role) => role !== 'member');
 
+export type MemberListParams = Partial<
+  Record<'q' | 'role' | 'status' | 'group' | 'page', string | string[]>
+>;
+
+export function memberListState(params: MemberListParams) {
+  const filters = adminMemberFilters(params);
+  const { p_search: q, p_group: group, p_role: role, p_status: status } = filters;
+  const page =
+    typeof params.page === 'string' && /^\d{1,6}$/.test(params.page)
+      ? Math.min(100000, Math.max(1, Number(params.page)))
+      : 1;
+  const query = {
+    ...(q ? { q } : {}),
+    ...(status ? { status } : {}),
+    ...(group === 'team' ? { group } : {}),
+    ...(role ? { role } : {}),
+  };
+  return { filters, page, query, detailQuery: { ...query, ...(page > 1 ? { page } : {}) } };
+}
+
 export function adminMemberFilters(filters: {
   q?: unknown;
   role?: unknown;

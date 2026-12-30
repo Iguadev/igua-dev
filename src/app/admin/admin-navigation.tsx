@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useActionState } from 'react';
+import { useState, useActionState, useEffect, useRef } from 'react';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import {
   ArrowUpRight,
   CalendarDays,
   ChevronDown,
+  CalendarClock,
+  ClipboardList,
   FileText,
   FolderGit2,
   Handshake,
@@ -16,6 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Wordmark } from '@/components/brand';
+import { LanguageSwitch } from '@/components/i18n/language-switch';
 import { useI18n } from '@/components/i18n/provider';
 import Link from '@/components/localized-link';
 import { signOut } from '@/features/auth/actions';
@@ -24,8 +27,8 @@ import styles from './admin.module.css';
 
 const mainLinks = [
   { segment: null, href: '/admin', title: 'Resumen', Icon: LayoutDashboard },
-  { segment: 'members', href: '/admin/members', title: 'Usuarios', Icon: Users },
   { segment: 'events', href: '/admin/events', title: 'Eventos', Icon: CalendarDays },
+  { segment: 'members', href: '/admin/members', title: 'Usuarios', Icon: Users },
 ];
 
 const secondaryLinks = [
@@ -38,13 +41,35 @@ const secondaryLinks = [
 export function AdminNavigation({
   globalStaff,
   fullAdmin,
+  displayName,
+  role,
 }: {
   globalStaff: boolean;
   fullAdmin: boolean;
+  displayName: string;
+  role: string;
 }) {
   const { t } = useI18n();
   const segment = useSelectedLayoutSegment();
   const [open, setOpen] = useState(false);
+  const sidebar = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (event: Event) => {
+      if (event.target instanceof Node && !sidebar.current?.contains(event.target)) setOpen(false);
+    };
+    const desktop = window.matchMedia('(min-width: 54rem)');
+    const closeMenu = () => setOpen(false);
+    desktop.addEventListener('change', closeMenu);
+    document.addEventListener('pointerdown', onOutside);
+    document.addEventListener('focusin', onOutside);
+    return () => {
+      desktop.removeEventListener('change', closeMenu);
+      document.removeEventListener('pointerdown', onOutside);
+      document.removeEventListener('focusin', onOutside);
+    };
+  }, [open]);
   const [state, logout, pending] = useActionState(signOut, {});
   const home = globalStaff ? '/admin' : '/admin/events';
   const links = mainLinks.filter((link) =>
@@ -52,10 +77,20 @@ export function AdminNavigation({
   );
   const close = () => setOpen(false);
   const commands = [
+    ...links,
     ...(globalStaff
       ? [{ href: '/admin/events/new', title: 'Crear evento', Icon: SquarePlus }]
       : []),
-    ...links,
+    { href: '/admin/events?status=draft', title: 'Eventos en borrador', Icon: CalendarClock },
+    ...(fullAdmin
+      ? [
+          {
+            href: '/admin/projects?estado=pending',
+            title: 'Proyectos pendientes',
+            Icon: ClipboardList,
+          },
+        ]
+      : []),
     ...(fullAdmin ? secondaryLinks : []),
     { href: '/dashboard', title: 'Mi espacio', Icon: ArrowUpRight },
   ];
@@ -81,7 +116,21 @@ export function AdminNavigation({
   }
 
   return (
-    <aside className={styles.sidebar}>
+    <aside
+      ref={sidebar}
+      className={styles.sidebar}
+      onKeyDown={(event) => {
+        if (
+          open &&
+          event.key === 'Escape' &&
+          !event.defaultPrevented &&
+          !sidebar.current?.querySelector('.language-menu[data-open="true"]')
+        ) {
+          close();
+          toggle.current?.focus();
+        }
+      }}
+    >
       <div className={styles.sidebarHeader}>
         <Link href={home} className={styles.brand} onNavigate={close}>
           <Wordmark />
@@ -90,6 +139,7 @@ export function AdminNavigation({
         <div className={styles.sidebarControls}>
           <AdminCommandMenu commands={commands} onNavigate={close} />
           <button
+            ref={toggle}
             className={styles.navToggle}
             type="button"
             aria-expanded={open}
@@ -112,6 +162,13 @@ export function AdminNavigation({
           )}
         </nav>
         <div className={styles.sidebarFooter}>
+          <div className={styles.identity}>
+            <div>
+              <strong title={displayName}>{displayName}</strong>
+              <span>{role}</span>
+            </div>
+            <LanguageSwitch />
+          </div>
           <Link className={styles.navLink} href="/dashboard" onNavigate={close}>
             <ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.75} />
             <span>{t('Mi espacio')}</span>

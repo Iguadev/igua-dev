@@ -1,17 +1,25 @@
-import { notFound } from 'next/navigation';
+import { ChevronDown, MapPinPlus, Plus } from 'lucide-react';
+import { notFound, redirect } from 'next/navigation';
 import { ActionForm, Field } from '@/components/action-form';
 import Link from '@/components/localized-link';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { staffMutation } from '@/features/admin/actions';
 import { adminAccess } from '@/features/admin/event-access';
+import {
+  eventFilters,
+  eventListHref,
+  eventPageSize,
+  eventStates,
+  registrationWindow,
+} from '@/features/admin/event-list';
 import { requireMember } from '@/features/auth/guards';
-import { languageTags } from '@/lib/i18n/routing';
+import { languagePath, languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
 import { eventDate } from '@/lib/utils';
+import { AdminTableToolbar } from '../admin-table-toolbar';
+import styles from '../admin.module.css';
 
-const statuses = ['draft', 'published', 'completed', 'cancelled'] as const;
 const tones = {
   draft: 'neutral',
   published: 'success',
@@ -22,7 +30,11 @@ const tones = {
 export default async function AdminEvents({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    q?: string | string[];
+    page?: string | string[];
+  }>;
 }) {
   const [{ t, language }, member, access, query] = await Promise.all([
     getI18n(),
@@ -31,15 +43,34 @@ export default async function AdminEvents({
     searchParams,
   ]);
   if (!access || (!access.globalStaff && !access.assignedEventIds.length)) notFound();
-  const status = statuses.find((value) => value === query.status);
+  const { status, keyword, page } = eventFilters(query);
+  const now = Date.now();
+  const start = (page - 1) * eventPageSize;
   let events = member.client
     .from('events')
-    .select('id,title,status,starts_at,time_zone,registration_status,modality')
-    .order('starts_at', { ascending: false });
-  if (status) events = events.eq('status', status);
+    .select(
+      'id,title,status,starts_at,ends_at,time_zone,registration_status,registration_opens_at,registration_closes_at,modality',
+      { count: 'exact' },
+    )
+    .order('starts_at', { ascending: status === 'upcoming' })
+    .order('id');
   if (!access.globalStaff) events = events.in('id', access.assignedEventIds);
-  const { data, error } = await events;
-  if (error) throw new Error('Could not load events');
+  if (status === 'upcoming')
+    events = events.eq('status', 'published').gt('ends_at', new Date(now).toISOString());
+  else if (status) events = events.eq('status', status);
+  if (keyword) events = events.ilike('title', `%${keyword.replace(/[\\%_]/g, '\\$&')}%`);
+  const {
+    data,
+    error,
+    count,
+    status: responseStatus,
+  } = await events.range(start, start + eventPageSize - 1);
+  if (page > 1 && (responseStatus === 416 || data?.length === 0)) {
+    redirect(languagePath(language, eventListHref(status, keyword)));
+  }
+  if (error || !data) throw new Error('Could not load events');
+
+  const number = new Intl.NumberFormat(languageTags[language]);
   const statusNames = {
     draft: t('Borrador'),
     published: t('Publicado'),
@@ -47,6 +78,7 @@ export default async function AdminEvents({
     cancelled: t('Cancelado'),
   };
   const filters = {
+    upcoming: t('Próximos encuentros'),
     draft: t('Borradores'),
     published: t('Publicados'),
     completed: t('Finalizados'),
@@ -57,115 +89,155 @@ export default async function AdminEvents({
     online: t('Online'),
     hybrid: t('Híbrido'),
   };
+  const registrationLabels = {
+    open: t('Inscripciones abiertas'),
+    closed: t('Inscripciones cerradas'),
+    scheduled: t('Inscripciones programadas'),
+  };
+  const nextPage = count === null ? data.length === eventPageSize : start + data.length < count;
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="admin-events-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {t('Eventos')}
-        </h1>
+        <h1 id="admin-events-heading">{t('Eventos')}</h1>
         {access.globalStaff && (
           <Button asChild>
-            <Link href="/admin/events/new">{t('Crear evento')}</Link>
+            <Link href="/admin/events/new">
+              <Plus size={18} aria-hidden />
+              {t('Crear evento')}
+            </Link>
           </Button>
         )}
       </header>
-      <Card>
-        <CardContent className="grid gap-4">
-          <nav className="filter-bar" aria-label={t('Filtrar eventos')}>
-            {[undefined, ...statuses].map((key) => (
-              <Link
-                key={key ?? 'all'}
-                className={`filter${status === key ? ' active' : ''}`}
-                aria-current={status === key ? 'page' : undefined}
-                href={`/admin/events${key ? `?status=${key}` : ''}`}
-              >
-                {key ? filters[key] : t('Todos')}
-              </Link>
-            ))}
-          </nav>
-          {data.length ? (
-            <div
-              className="data-table-wrap"
-              tabIndex={0}
-              role="region"
-              aria-labelledby="admin-events-heading"
-            >
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('Evento')}</th>
-                    <th scope="col">{t('Fecha')}</th>
-                    <th scope="col">{t('Estado')}</th>
-                    <th scope="col">{t('Gestión')}</th>
+      <nav className="filter-bar" aria-label={t('Filtrar eventos')}>
+        {([undefined, 'upcoming', ...eventStates] as const).map((key) => (
+          <Link
+            key={key ?? 'all'}
+            className={`filter${status === key ? ' active' : ''}`}
+            aria-current={status === key ? 'page' : undefined}
+            href={eventListHref(key, keyword)}
+          >
+            {key ? filters[key] : t('Todos')}
+          </Link>
+        ))}
+      </nav>
+      <AdminTableToolbar
+        action={languagePath(language, '/admin/events')}
+        searchId="event-query"
+        searchLabel={t('Buscar por título')}
+        query={keyword}
+        maxLength={100}
+        countLabel={
+          count === null
+            ? t('Total no disponible')
+            : t('Resultados: {count}').replace('{count}', number.format(count))
+        }
+        resetHref={keyword || status ? '/admin/events' : undefined}
+      >
+        {status && <input type="hidden" name="status" value={status} />}
+      </AdminTableToolbar>
+      {data.length ? (
+        <div
+          className={`data-table-wrap ${styles.records}`}
+          tabIndex={0}
+          role="region"
+          aria-labelledby="admin-events-heading"
+        >
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('Evento')}</th>
+                <th scope="col">{t('Fecha')}</th>
+                <th scope="col">{t('Estado')}</th>
+                <th scope="col">{t('Gestión')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((event) => {
+                const eventStatus = eventStates.find((value) => value === event.status);
+                const live =
+                  eventStatus === 'published' &&
+                  Date.parse(event.starts_at) <= now &&
+                  Date.parse(event.ends_at) > now;
+                const base = `/admin/events/${event.id}`;
+                return (
+                  <tr key={event.id}>
+                    <td>
+                      <Link href={base + '/edit'} className="text-link font-semibold">
+                        {event.title}
+                      </Link>
+                      {event.modality && (
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {modalities[event.modality]}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <time dateTime={event.starts_at}>
+                        {eventDate(event.starts_at, event.time_zone, languageTags[language])}
+                      </time>
+                    </td>
+                    <td>
+                      {eventStatus && (
+                        <StatusBadge tone={tones[eventStatus]}>
+                          {live ? t('Encuentro en curso') : statusNames[eventStatus]}
+                        </StatusBadge>
+                      )}
+                      {eventStatus === 'published' && (
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {registrationLabels[registrationWindow(event, now)]}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={base + '/attendees'}>
+                          {t('Participantes')}
+                          <span className="sr-only">{' ' + event.title}</span>
+                        </Link>
+                      </Button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.map((event) => {
-                    const eventStatus = statuses.find((value) => value === event.status);
-                    return (
-                      <tr key={event.id}>
-                        <td>
-                          <Link
-                            href={`/admin/events/${event.id}/edit`}
-                            className="text-link font-medium"
-                          >
-                            {event.title}
-                          </Link>
-                          {event.modality && (
-                            <span className="muted block">{modalities[event.modality]}</span>
-                          )}
-                        </td>
-                        <td>
-                          <time dateTime={event.starts_at}>
-                            {eventDate(event.starts_at, event.time_zone, languageTags[language])}
-                          </time>
-                        </td>
-                        <td>
-                          {eventStatus && (
-                            <StatusBadge tone={tones[eventStatus]}>
-                              {statusNames[eventStatus]}
-                            </StatusBadge>
-                          )}
-                          <span className="muted block">
-                            {event.registration_status === 'open'
-                              ? t('Inscripciones abiertas')
-                              : t('Inscripciones cerradas')}
-                          </span>
-                        </td>
-                        <td>
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/admin/events/${event.id}/attendees`}>
-                              {t('Participantes')}
-                            </Link>
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('No hay eventos en esta vista.')}</p>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p role="status" className={styles.muted}>
+          {keyword ? t('No hay eventos para esta búsqueda.') : t('No hay eventos en esta vista.')}
+        </p>
+      )}
+      {(page > 1 || nextPage) && (
+        <nav aria-label={t('Páginas de eventos')} className="flex flex-wrap items-center gap-3">
+          {page > 1 && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={eventListHref(status, keyword, page - 1)}>{t('Anterior')}</Link>
+            </Button>
           )}
-        </CardContent>
-      </Card>
+          <span aria-current="page">{number.format(page)}</span>
+          {nextPage && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={eventListHref(status, keyword, page + 1)}>{t('Siguiente')}</Link>
+            </Button>
+          )}
+        </nav>
+      )}
       {access.globalStaff && (
-        <Card>
-          <CardHeader>
-            <h2 className="text-lg font-semibold">{t('Agregar un espacio.')}</h2>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={staffMutation} submit={t('Guardar espacio')} preserveDraftOnError>
-              <input type="hidden" name="action" value="venue" />
-              <div className="form-row">
-                <Field name="name" label={t('Nombre del lugar')} required />
-                <Field name="address" label={t('Dirección')} required />
-              </div>
-              <Field name="map_url" label={t('Enlace al mapa (https, opcional)')} type="url" />
-            </ActionForm>
-          </CardContent>
-        </Card>
+        <details className={styles.venue}>
+          <summary>
+            <MapPinPlus size={18} aria-hidden />
+            {t('Agregar un espacio.')}
+            <ChevronDown size={16} aria-hidden />
+          </summary>
+          <ActionForm action={staffMutation} submit={t('Guardar espacio')} preserveDraftOnError>
+            <input type="hidden" name="action" value="venue" />
+            <div className="form-row">
+              <Field name="name" label={t('Nombre del lugar')} required />
+              <Field name="address" label={t('Dirección')} required />
+            </div>
+            <Field name="map_url" label={t('Enlace al mapa (https, opcional)')} type="url" />
+          </ActionForm>
+        </details>
       )}
     </div>
   );
