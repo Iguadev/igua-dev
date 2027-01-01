@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { productionSiteUrl } from './env';
 import { languagePath, languages } from './i18n/routing';
 import { languageAlternates } from './seo';
+import { articlePath, guidePages } from '@/features/resources/product-mindset';
 export const publicSitemapPaths = [
   '/',
   '/about',
@@ -12,6 +13,7 @@ export const publicSitemapPaths = [
   '/members',
   '/reglamento',
   '/recursos',
+  ...guidePages.map(({ slug }) => articlePath(slug)),
   '/partners',
   '/join',
   '/privacy',

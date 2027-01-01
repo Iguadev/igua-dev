@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   Blocks,
+  BookOpen,
   CloudUpload,
   GitBranch,
   Orbit,
@@ -13,6 +14,7 @@ import { LearningBookmark } from '../learning-bookmark';
 import styles from '../campus-learning.module.css';
 
 const topicIcons = {
+  product: BookOpen,
   git: GitBranch,
   ai: Terminal,
   agents: Blocks,

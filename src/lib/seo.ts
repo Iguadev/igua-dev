@@ -12,6 +12,7 @@ import {
 } from './i18n/routing';
 import { productionSiteUrl, siteUrl } from './env';
 import { socialLinks } from './social-links';
+import { articlePath, guidePages } from '@/features/resources/product-mindset';
 const publicOrigin = productionSiteUrl;
 const dictionaries: Record<Language, Record<string, string>> = {
   es: {},
@@ -95,6 +96,7 @@ export const pageLabels: Record<string, string> = {
   '/reglamento': 'Reglamento',
   '/partners': 'Aliados',
   '/recursos': 'Recursos',
+  ...Object.fromEntries(guidePages.map(({ slug, title }) => [articlePath(slug), title])),
   '/join': 'Sumate a la comunidad',
   '/privacy': 'Privacidad',
 };

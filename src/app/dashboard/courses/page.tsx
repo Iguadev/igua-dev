@@ -1,8 +1,9 @@
-import { ArrowUpRight, Bookmark, CalendarDays } from 'lucide-react';
+import { ArrowUpRight, Bookmark, CalendarDays, ChevronRight } from 'lucide-react';
 import { Suspense } from 'react';
 import Link from '@/components/localized-link';
 import { Button } from '@/components/ui/button';
 import { externalCourses, learningPaths } from '@/features/resources/learning-paths';
+import { productGuide } from '@/features/resources/product-mindset';
 import { events } from '@/lib/data';
 import { languagePath, languageTags } from '@/lib/i18n/routing';
 import { getI18n } from '@/lib/i18n/server';
@@ -39,6 +40,7 @@ export default async function MyCourses({
     { id: 'marketplace', label: t('Catálogo'), href: marketplaceHref },
   ];
   const enrolled = sortCampusCourses(initialCourseEnrollments);
+  const guide = productGuide(language);
 
   return (
     <div className={styles.learning}>
@@ -62,6 +64,19 @@ export default async function MyCourses({
         }
       >
         <div className={styles.sections} id={marketplace ? 'catalogo' : undefined}>
+          {marketplace && (
+            <section className={styles.section} aria-labelledby="product-guide">
+              <h2 id="product-guide">{t(guide.format)}</h2>
+              <Link href={guide.url} className={styles.path}>
+                <h3>{t(guide.title)}</h3>
+                <p>{t(guide.description)}</p>
+                <span className={styles.pathAction}>
+                  {t('Leer la guía')}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            </section>
+          )}
           {!marketplace && enrolled.length > 0 && (
             <section aria-labelledby="my-courses" className={styles.section}>
               <h2 id="my-courses">{t('Tus cursos')}</h2>

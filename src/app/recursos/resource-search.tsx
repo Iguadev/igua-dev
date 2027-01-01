@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, Command, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Command, Search, X } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -159,18 +159,26 @@ export function ResourceSearch({
           <div className={styles.suggestions}>
             {suggestionsLabel && <p id={`${id}-suggestions`}>{suggestionsLabel}</p>}
             <ul aria-labelledby={suggestionsLabel ? `${id}-suggestions` : undefined}>
-              {matches.map(({ id, title, provider, url }) => (
-                <li key={id}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    <span className={styles.suggestionText}>
-                      <strong>{title}</strong>
-                      <span>{provider}</span>
-                    </span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                    {newTabLabel && <span className="sr-only">{newTabLabel}</span>}
-                  </a>
-                </li>
-              ))}
+              {matches.map(({ id, title, provider, url }) => {
+                const internal = url.startsWith('/') && !url.startsWith('//');
+                const Arrow = internal ? ArrowRight : ArrowUpRight;
+                return (
+                  <li key={id}>
+                    <a
+                      href={url}
+                      target={internal ? undefined : '_blank'}
+                      rel={internal ? undefined : 'noopener noreferrer'}
+                    >
+                      <span className={styles.suggestionText}>
+                        <strong>{title}</strong>
+                        <span>{provider}</span>
+                      </span>
+                      <Arrow size={16} aria-hidden="true" />
+                      {!internal && newTabLabel && <span className="sr-only">{newTabLabel}</span>}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

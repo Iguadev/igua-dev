@@ -12,6 +12,17 @@ const routes = [
   '/members',
   '/reglamento',
   '/recursos',
+  '/recursos/mentalidad-de-producto',
+  '/recursos/mentalidad-de-producto/aprender',
+  '/recursos/mentalidad-de-producto/aprender/entrevistas',
+  '/recursos/mentalidad-de-producto/construir',
+  '/recursos/mentalidad-de-producto/construir/alcance-del-mvp',
+  '/recursos/mentalidad-de-producto/lanzar',
+  '/recursos/mentalidad-de-producto/lanzar/plan-de-lanzamiento',
+  '/recursos/mentalidad-de-producto/medir',
+  '/recursos/mentalidad-de-producto/medir/activacion-y-retencion',
+  '/recursos/mentalidad-de-producto/liderar',
+  '/recursos/mentalidad-de-producto/liderar/decidir-en-equipo',
   '/join',
   '/privacy',
   '/login',
@@ -74,5 +85,5 @@ for (const language of ['es', 'en']) {
   assert.ok(r.headers.get('content-type')?.includes('image/png'));
 }
 console.log(
-  'PASS: 13 English pages, language headers, canonicals, hreflang, protected redirects, bilingual sitemap, llms.txt, robots and both social images.',
+  `PASS: ${routes.length} English pages, language headers, canonicals, hreflang, protected redirects, multilingual sitemap, llms.txt, robots and both social images.`,
 );

@@ -27,6 +27,8 @@ IGUA.DEV conecta a personas que desarrollan, diseñan, estudian, emprenden o qui
 
 Encontrá eventos, programas, proyectos de la comunidad y una biblioteca de recursos.
 
+La guía [Mentalidad de producto](src/features/resources/product-mindset.ts) está en `/recursos/mentalidad-de-producto`. Podés leer los artículos en cualquier orden, sin iniciar sesión. Cada pilar tiene su índice y enlaces directos a sus artículos. Los contenidos están en [Aprender](src/features/resources/aprender.ts), [Construir](src/features/resources/construir.ts), [Lanzar](src/features/resources/lanzar.ts), [Medir](src/features/resources/medir.ts) y [Liderar](src/features/resources/liderar.ts).
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/sitio-publico-estatico.webp" />
   <img src="docs/media/sitio-publico.webp" alt="Recorrido por el sitio público de IGUA.DEV, desde el inicio hasta las páginas de eventos y recursos" width="960" height="540" />

@@ -2,8 +2,11 @@ import { getI18n } from '@/lib/i18n/server';
 import { languagePath, pick } from '@/lib/i18n/routing';
 import { JsonLd } from '@/components/json-ld';
 import { itemListEntities, localizeMetadata } from '@/lib/seo';
+import { productGuide } from '@/features/resources/product-mindset';
 import {
   ArrowUpRight,
+  ArrowRight,
+  BookOpen,
   Bookmark,
   Blocks,
   ChevronDown,
@@ -18,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { resourceCatalog } from '@/lib/data';
-import { pollarPublishableKey, supabaseConfig } from '@/lib/env';
+import { pollarPublishableKey, productionSiteUrl, supabaseConfig } from '@/lib/env';
 import { ResourceSaveButton } from '@/components/resource-save-button';
 import { savedResources } from '@/features/resources/saved';
 import {
@@ -40,6 +43,7 @@ export async function generateMetadata() {
   return localizeMetadata(pageMetadata, language);
 }
 const icons = {
+  product: BookOpen,
   ai: Terminal,
   agents: Blocks,
   deploy: CloudUpload,
@@ -59,12 +63,14 @@ export default async function ResourcesPage({
 }: {
   searchParams: Promise<{ q?: string | string[]; tema?: string | string[] }>;
 }) {
-  const [{ t, language }, params, resources, saved] = await Promise.all([
+  const [{ t, language }, params, catalog, saved] = await Promise.all([
     getI18n(),
     searchParams,
     resourceCatalog(),
     savedResources(),
   ]);
+  const guide = productGuide(language);
+  const resources = [guide, ...catalog];
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : '';
   const activeTopic =
     resourceCategories.find((item) => item.id === params.tema) ?? resourceCategories[0];
@@ -112,7 +118,10 @@ export default async function ResourcesPage({
           language,
           '/recursos',
           t('Recursos para aprender y construir'),
-          selected.map((resource) => ({ name: t(resource.title), url: resource.url })),
+          selected.map((resource) => ({
+            name: t(resource.title),
+            url: new URL(resource.url, productionSiteUrl).href,
+          })),
         )}
       />
       <h1 className="sr-only">{t('Recursos')}</h1>
@@ -181,6 +190,8 @@ export default async function ResourcesPage({
           {selected.length ? (
             <div className={styles.grid}>
               {selected.map((resource) => {
+                const internal = resource.id === guide.id;
+                const Arrow = internal ? ArrowRight : ArrowUpRight;
                 const Icon = icons[resource.category];
                 const topic = resourceCategories.find((item) => item.id === resource.category)!;
                 const title = t(resource.title);
@@ -191,38 +202,42 @@ export default async function ResourcesPage({
                         <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
                       </span>
                       <span className={styles.cardTopic}>{t(topic.label)}</span>
-                      <ArrowUpRight size={18} className={styles.external} aria-hidden="true" />
+                      <Arrow size={18} className={styles.external} aria-hidden="true" />
                     </div>
                     <p className={styles.provider}>{resource.provider}</p>
                     <h3 className={styles.title}>
                       <a
                         className={styles.cardLink}
                         href={resource.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-describedby={`resource-link-info-${resource.id}`}
+                        target={internal ? undefined : '_blank'}
+                        rel={internal ? undefined : 'noopener noreferrer'}
+                        aria-describedby={
+                          internal ? undefined : `resource-link-info-${resource.id}`
+                        }
                         data-resource-id={resource.id}
                       >
                         {title}
                       </a>
                     </h3>
                     <p className={styles.description}>{t(resource.description)}</p>
-                    <span className="sr-only" id={`resource-link-info-${resource.id}`}>
-                      {newTabLabel}
-                    </span>
+                    {!internal && (
+                      <span className="sr-only" id={`resource-link-info-${resource.id}`}>
+                        {newTabLabel}
+                      </span>
+                    )}
                     <footer className={styles.cardFooter}>
                       <div className={styles.meta}>
                         <span>{t(resource.format)}</span>
                         <span>{t(resource.language)}</span>
                       </div>
-                      {saved.status === 'available' && (
+                      {!internal && saved.status === 'available' && (
                         <ResourceSaveButton
                           resourceId={resource.id}
                           title={title}
                           saved={savedIds.has(resource.id)}
                         />
                       )}
-                      {saved.status === 'guest' && canSignIn && (
+                      {!internal && saved.status === 'guest' && canSignIn && (
                         <Button asChild variant="ghost" size="icon">
                           <a
                             href={signInHref}
@@ -247,14 +262,16 @@ export default async function ResourcesPage({
               </Button>
             </div>
           )}
-          <div className={styles.sourceNote}>
-            <p>
-              {t(
-                'Los enlaces llevan a sitios externos y no implican una alianza con IGUA.DEV. Priorizamos las fuentes de quienes crean las herramientas.',
-              )}
-            </p>
-            <p>{t('Enlaces revisados el 7 de noviembre de 2026.')}</p>
-          </div>
+          {selected.some(({ id }) => id !== guide.id) && (
+            <div className={styles.sourceNote}>
+              <p>
+                {t(
+                  'Los recursos externos son referencias y no implican una alianza con IGUA.DEV. Priorizamos las fuentes de quienes crean las herramientas.',
+                )}
+              </p>
+              <p>{t('Enlaces revisados el 7 de noviembre de 2026.')}</p>
+            </div>
+          )}
         </section>
       </div>
     </div>

@@ -3,6 +3,7 @@ import type { Language } from '@/lib/i18n/routing';
 /** Public catalog for previews without the Supabase resource migration. */
 export const resourceCategories = [
   { id: 'all', label: 'Todos' },
+  { id: 'product', label: 'Producto' },
   { id: 'ai', label: 'IA para programar' },
   { id: 'agents', label: 'Skills y agentes' },
   { id: 'deploy', label: 'Web y despliegue' },
@@ -19,8 +20,14 @@ export type Resource = {
   url: string;
   englishUrl?: string | null;
   category: ResourceCategory;
-  format: 'Tutoriales y talleres' | 'Documentación' | 'Guía práctica' | 'Directorio' | 'Portal';
-  language: 'Español' | 'Inglés';
+  format:
+    | 'Tutoriales y talleres'
+    | 'Documentación'
+    | 'Guía práctica'
+    | 'Directorio'
+    | 'Portal'
+    | 'Guía de IGUA.DEV';
+  language: 'Español' | 'Inglés' | 'Portugués';
   tags: readonly string[];
 };
 

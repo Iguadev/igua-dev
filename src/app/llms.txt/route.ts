@@ -14,7 +14,7 @@ IGUA.DEV connects developers, students, designers, founders, and people curious 
 - Languages: Argentine Spanish (default), Brazilian Portuguese (\`/pt\`), English (\`/en\`)
 - Membership: free; all experience levels; profiles private until a member opts in
 - Programs (in preparation): software engineering and open source; AI and automation; blockchain and emerging technology; builders and entrepreneurship
-- Resource library: curated external tutorials and official docs; links are references, not partnerships
+- Resource library: a public product mindset guide, curated external tutorials and official docs
 - No invented people, events, partners, testimonials, or metrics appear on the public site
 
 ## English
@@ -24,6 +24,7 @@ IGUA.DEV connects developers, students, designers, founders, and people curious 
 - [Programs](${absolute('/en/programs')}): Software, AI, emerging technology, and entrepreneurship.
 - [Projects](${absolute('/en/projects')}): Community-published work after moderation.
 - [Resources](${absolute('/en/recursos')}): Curated links to tutorials and official documentation.
+- [Product mindset](${absolute('/en/recursos/mentalidad-de-producto')}) covers discovery, building, launching, measurement and leadership.
 - [Community](${absolute('/en/community')}): Participation and code of conduct.
 - [Member directory](${absolute('/en/members')}): Profiles members have chosen to share.
 - [Community guidelines](${absolute('/en/reglamento')}): Conduct, privacy, reporting and moderation.
@@ -38,6 +39,7 @@ IGUA.DEV connects developers, students, designers, founders, and people curious 
 - [Programas](${absolute('/programs')}): Software, IA, tecnologías emergentes y emprendimiento.
 - [Proyectos](${absolute('/projects')}): Trabajo publicado por la comunidad.
 - [Recursos](${absolute('/recursos')}): Tutoriales y documentación seleccionados.
+- [Mentalidad de producto](${absolute('/recursos/mentalidad-de-producto')}) reúne lecturas sobre cómo aprender, construir, lanzar, medir y liderar.
 - [Comunidad](${absolute('/community')}): Participación y código de convivencia.
 - [Directorio de miembros](${absolute('/members')}): Perfiles que sus integrantes eligieron compartir.
 - [Reglamento](${absolute('/reglamento')}): Convivencia, privacidad, reportes y moderación.
@@ -52,6 +54,7 @@ IGUA.DEV connects developers, students, designers, founders, and people curious 
 - [Programas](${absolute('/pt/programs')}): Software, IA, tecnologias emergentes e empreendedorismo.
 - [Projetos](${absolute('/pt/projects')}): Trabalho publicado pela comunidade.
 - [Recursos](${absolute('/pt/recursos')}): Tutoriais e documentação selecionados.
+- [Mentalidade de produto](${absolute('/pt/recursos/mentalidad-de-producto')}) reúne leituras sobre como aprender, construir, lançar, medir e liderar.
 - [Comunidade](${absolute('/pt/community')}): Participação e código de convivência.
 - [Diretório de membros](${absolute('/pt/members')}): Perfis que os membros optaram por compartilhar.
 - [Regulamento](${absolute('/pt/reglamento')}): Convivência, privacidade, denúncias e moderação.
